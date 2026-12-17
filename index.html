@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Barcode Label Check</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f3f5f2;--surface:#fff;--ink:#16211b;--muted:#5d6b62;--line:#d9dfd9;--accent:#0f6b4f;--accent-ink:#fff;--bad:#c4161c;--bad-bg:#fde8e8;--ok:#0f6b4f;--ok-bg:#e3f4ec;--warn:#9a5b00;--warn-bg:#fff1d6;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{--bg:#101613;--surface:#19221d;--ink:#e8efe9;--muted:#93a399;--line:#2b3730;--accent:#4cc79a;--accent-ink:#06261b;--bad:#ff6b6b;--bad-bg:#3a1517;--ok:#4cc79a;--ok-bg:#12301f;--warn:#ffc15e;--warn-bg:#3a2c0e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:520px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0 12px}
+h2{font-size:16px;margin:0 0 8px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+#reader{width:100%;border-radius:10px;overflow:hidden;background:#000}
+#reader.off{display:none}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button{font:inherit;font-weight:600;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:12px 14px;min-height:46px;cursor:pointer}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);flex:1}
+label{display:block;font-size:14px;color:var(--muted);margin:10px 0 4px}
+input,textarea{width:100%;font:inherit;padding:12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+#barcode{font:600 24px ui-monospace,Menlo,Consolas,monospace;text-transform:uppercase}
+textarea{font:14px/1.4 ui-monospace,Menlo,Consolas,monospace;min-height:110px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.meta{color:var(--muted);font-size:14px}
+.msg{color:var(--bad);font-size:14px;margin-top:8px}
+.banner{padding:14px;border-radius:12px;font-weight:700;font-size:18px;margin-bottom:6px}
+.banner.bad{background:var(--bad-bg);color:var(--bad);border:2px solid var(--bad)}
+.banner.good{background:var(--ok-bg);color:var(--ok);border:2px solid var(--ok)}
+.banner.neutral{background:var(--bg);color:var(--muted);border:2px solid var(--line);font-weight:600;font-size:15px}
+.chk{border-radius:10px;padding:10px 12px;margin-bottom:8px;display:flex;justify-content:space-between;gap:10px}
+.chk.ok{background:var(--ok-bg);color:var(--ok);border:2px solid var(--ok)}
+.chk.bad{background:var(--bad-bg);color:var(--bad);border:2px solid var(--bad);font-weight:700}
+.chk span:first-child{font-weight:600}
+.chk span:last-child{font-weight:700;text-align:right}
+.fld .m{font-size:13px;margin-top:4px}
+.fld.ok input{border-color:var(--ok);background:var(--ok-bg)}
+.fld.ok .m{color:var(--ok)}
+.fld.bad input{border-color:var(--bad);background:var(--bad-bg);color:var(--bad);font-weight:700}
+.fld.bad .m{color:var(--bad);font-weight:700}
+.fld.warn input{border-color:var(--warn);background:var(--warn-bg)}
+.fld.warn .m{color:var(--warn);font-weight:700}
+.hide{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>Barcode label check</h1>
+
+<section class="card">
+  <h2>1. Scan or type the barcode</h2>
+  <div id="reader" class="off"></div>
+  <label for="barcode">Barcode / SKU code</label>
+  <input id="barcode" autocomplete="off" autocapitalize="characters" placeholder="STP0274">
+  <div class="row">
+    <button class="primary" id="start">Scan with camera</button>
+    <button id="stop" class="hide">Stop camera</button>
+    <button id="photoBtn">Scan a photo</button>
+  </div>
+  <input type="file" id="photo" accept="image/*" class="hide">
+  <div id="err" class="msg" role="alert"></div>
+</section>
+
+<section class="card hide" id="expCard">
+  <h2>Correct details for this barcode</h2>
+  <div id="expected"></div>
+</section>
+
+<section class="card hide" id="printCard">
+  <h2>2. Enter what is printed on the pack</h2>
+  <div id="banner"></div>
+  <div class="fld" id="w_name"><label for="f_name">Product name</label><input id="f_name" autocomplete="off"><div class="m" id="m_name"></div></div>
+  <div class="grid">
+    <div class="fld" id="w_wt"><label for="f_wt">Weight (g)</label><input id="f_wt" inputmode="decimal"><div class="m" id="m_wt"></div></div>
+    <div class="fld" id="w_mrp"><label for="f_mrp">MRP (₹)</label><input id="f_mrp" inputmode="decimal"><div class="m" id="m_mrp"></div></div>
+    <div class="fld" id="w_pg"><label for="f_pg">Price per gram (₹)</label><input id="f_pg" inputmode="decimal"><div class="m" id="m_pg"></div></div>
+    <div class="fld" id="w_batch"><label for="f_batch">Batch no</label><input id="f_batch" autocomplete="off"><div class="m" id="m_batch"></div></div>
+    <div class="fld" id="w_mfd"><label for="f_mfd">MFD</label><input id="f_mfd" type="date"><div class="m" id="m_mfd"></div></div>
+    <div class="fld" id="w_exp"><label for="f_exp">EXP</label><input id="f_exp" type="date"><div class="m" id="m_exp"></div></div>
+  </div>
+  <div class="row"><button id="reset">Clear and scan next</button></div>
+</section>
+
+<section class="card">
+  <h2>Master list</h2>
+  <div class="meta">One line per SKU: code, name, weight in g, MRP, shelf life in days. Saved on this phone.</div>
+  <label for="master">Master list</label>
+  <textarea id="master" spellcheck="false"></textarea>
+  <div class="row"><button id="saveMaster">Save master list</button></div>
+  <div class="meta" id="mnote"></div>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var DEFAULT="sku,name,weight_g,mrp,shelf_days\nSTP0274,AHA Rajma,200,49,151\nSTP0275,AHA Rajma,1000,199,151\nSTP0028,Trupthi Groundnut,500,94,180";
+  var scanner=null,running=false,M=null;
+  var FIELDS=['name','wt','mrp','pg','batch','mfd','exp'];
+
+  var saved=null;try{saved=localStorage.getItem('bc_master3')}catch(e){}
+  $('master').value=saved||DEFAULT;
+  function parse(){
+    var m={};
+    $('master').value.split(/\r?\n/).forEach(function(l){
+      var p=l.split(',').map(function(s){return s.trim()});
+      if(p.length<5||isNaN(parseFloat(p[2])))return;
+      m[p[0].toUpperCase()]={sku:p[0].toUpperCase(),name:p[1],wt:parseFloat(p[2]),mrp:parseFloat(p[3]),shelf:parseFloat(p[4])};
+    });
+    return m;
+  }
+  $('saveMaster').onclick=function(){
+    try{localStorage.setItem('bc_master3',$('master').value)}catch(e){}
+    $('mnote').textContent='Saved. '+Object.keys(parse()).length+' SKUs in list.';
+    lookup();
+  };
+
+  function norm(s){return String(s).toLowerCase().replace(/[^a-z0-9]/g,'')}
+  function num(id){var v=$('f_'+id).value.trim();var n=parseFloat(v);return v===''||isNaN(n)?null:n}
+  function dt(id){var v=$('f_'+id).value;return v?new Date(v+'T00:00:00'):null}
+  function dd(a,b){return Math.round((b-a)/86400000)}
+  function fmt(d){return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}
+  function set(id,state,msg){$('w_'+id).className='fld '+state;$('m_'+id).textContent=msg||''}
+
+  function expRow(label,val){
+    var d=document.createElement('div');d.className='chk ok';
+    var a=document.createElement('span');a.textContent=label;
+    var b=document.createElement('span');b.textContent=val;
+    d.appendChild(a);d.appendChild(b);return d;
+  }
+
+  function lookup(){
+    var code=$('barcode').value.trim().toUpperCase();
+    $('expected').innerHTML='';
+    if(!code){M=null;$('expCard').classList.add('hide');$('printCard').classList.add('hide');return}
+    M=parse()[code]||null;
+    $('expCard').classList.remove('hide');
+    if(!M){
+      var d=document.createElement('div');d.className='chk bad';
+      var a=document.createElement('span');a.textContent=code;
+      var b=document.createElement('span');b.textContent='Not in master list';
+      d.appendChild(a);d.appendChild(b);$('expected').appendChild(d);
+      $('printCard').classList.add('hide');
+      return;
+    }
+    var pg=M.mrp/M.wt;
+    $('expected').appendChild(expRow('Barcode',M.sku));
+    $('expected').appendChild(expRow('Product',M.name));
+    $('expected').appendChild(expRow('Weight',M.wt+' g'));
+    $('expected').appendChild(expRow('MRP','₹'+M.mrp));
+    $('expected').appendChild(expRow('Price per gram','₹'+pg.toFixed(3)));
+    $('expected').appendChild(expRow('Shelf life',M.shelf+' days (EXP = MFD + '+M.shelf+')'));
+    $('printCard').classList.remove('hide');
+    validate();
+  }
+
+  function validate(){
+    if(!M)return;
+    var bad=0,filled=0,pgExp=M.mrp/M.wt;
+    var name=$('f_name').value.trim(),batch=$('f_batch').value.trim();
+    var wt=num('wt'),mrp=num('mrp'),pg=num('pg'),mfd=dt('mfd'),exp=dt('exp');
+    function tally(s){if(s!=='')filled++;if(s==='bad')bad++}
+
+    var s;
+    if(!name){s='';set('name','')}
+    else if(norm(name).indexOf(norm(M.name))>-1||norm(M.name).indexOf(norm(name))>-1){s='ok';set('name','ok','Correct')}
+    else{s='bad';set('name','bad','Wrong. Should be: '+M.name)}
+    tally(s);
+
+    if(wt===null){s='';set('wt','')}
+    else if(wt===M.wt){s='ok';set('wt','ok','Correct')}
+    else{s='bad';set('wt','bad','Wrong. Should be '+M.wt+' g')}
+    tally(s);
+
+    if(mrp===null){s='';set('mrp','')}
+    else if(mrp===M.mrp){s='ok';set('mrp','ok','Correct')}
+    else{s='bad';set('mrp','bad','Wrong. Should be ₹'+M.mrp)}
+    tally(s);
+
+    if(pg===null){s='';set('pg','')}
+    else if(Math.abs(pg-pgExp)<0.0006||Math.abs(pg-Math.round(pgExp*100)/100)<0.0006){s='ok';set('pg','ok','Correct')}
+    else{s='bad';set('pg','bad','Wrong. Should be ₹'+pgExp.toFixed(3)+' (or '+pgExp.toFixed(2)+')')}
+    tally(s);
+
+    if(!batch){s='';set('batch','')}
+    else{s='ok';set('batch','ok','Entered')}
+    tally(s);
+
+    if(!mfd){s='';set('mfd','')}
+    else{
+      var today=new Date();today.setHours(0,0,0,0);
+      if(mfd>today){s='bad';set('mfd','bad','Wrong. MFD is in the future')}
+      else{s='ok';set('mfd','ok','Correct')}
+    }
+    tally(s);
+
+    if(!exp){s='';set('exp','')}
+    else{
+      var t=new Date();t.setHours(0,0,0,0);
+      if(mfd&&exp<=mfd){s='bad';set('exp','bad','Wrong. EXP must be after MFD')}
+      else if(exp<t){s='bad';set('exp','bad','Expired '+(-dd(t,exp))+' days ago')}
+      else if(mfd&&Math.abs(dd(mfd,exp)-M.shelf)>3){s='bad';set('exp','bad','Wrong. Shelf life is '+dd(mfd,exp)+' days, should be '+M.shelf+' (EXP about '+fmt(new Date(mfd.getTime()+M.shelf*86400000))+')')}
+      else if(dd(t,exp)<=30){s='warn';set('exp','warn','Expires in '+dd(t,exp)+' days')}
+      else{s='ok';set('exp','ok','Correct')}
+    }
+    tally(s);
+
+    var b=document.createElement('div');
+    if(bad){b.className='banner bad';b.textContent='Do not use. '+bad+' wrong'}
+    else if(filled===FIELDS.length){b.className='banner good';b.textContent='Label is correct'}
+    else{b.className='banner neutral';b.textContent='Fill in each field to check it'}
+    $('banner').innerHTML='';$('banner').appendChild(b);
+  }
+
+  $('barcode').addEventListener('input',lookup);
+  FIELDS.forEach(function(f){$('f_'+f).addEventListener('input',validate);$('f_'+f).addEventListener('change',validate)});
+  $('reset').onclick=function(){
+    FIELDS.forEach(function(f){$('f_'+f).value='';set(f,'')});
+    $('barcode').value='';lookup();$('barcode').focus();
+  };
+
+  function got(text){$('err').textContent='';$('barcode').value=text.trim();if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){};lookup();$('expCard').scrollIntoView({behavior:'smooth',block:'start'})}
+  function getScanner(){if(!scanner)scanner=new Html5Qrcode('reader',{verbose:false});return scanner}
+  function stopCam(){
+    if(scanner&&running){return scanner.stop().then(function(){running=false;scanner.clear();$('reader').classList.add('off');$('stop').classList.add('hide');$('start').classList.remove('hide')}).catch(function(){})}
+    return Promise.resolve();
+  }
+  $('start').onclick=function(){
+    $('err').textContent='';
+    if(typeof Html5Qrcode==='undefined'){$('err').textContent='Scanner library did not load. Check your connection and reload.';return}
+    $('reader').classList.remove('off');
+    getScanner().start({facingMode:'environment'},{fps:10,qrbox:{width:260,height:160}},function(t){stopCam().then(function(){got(t)})},function(){})
+    .then(function(){running=true;$('start').classList.add('hide');$('stop').classList.remove('hide')})
+    .catch(function(){$('reader').classList.add('off');$('err').textContent='Camera could not start. Allow camera access, or use Scan a photo, or type the code.'});
+  };
+  $('stop').onclick=function(){stopCam()};
+  $('photoBtn').onclick=function(){$('photo').click()};
+  $('photo').onchange=function(e){
+    var f=e.target.files&&e.target.files[0];if(!f)return;
+    if(typeof Html5Qrcode==='undefined'){$('err').textContent='Scanner library did not load.';return}
+    stopCam().then(function(){
+      $('reader').classList.remove('off');
+      return getScanner().scanFileV2(f,false);
+    }).then(function(r){$('reader').classList.add('off');got(r.decodedText)})
+    .catch(function(){$('reader').classList.add('off');$('err').textContent='No barcode found in that photo. Try a closer, sharper shot, or type the code.'});
+    e.target.value='';
+  };
+})();
+</script>
+</body>
+</html>
