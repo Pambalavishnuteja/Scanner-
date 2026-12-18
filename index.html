@@ -47,6 +47,17 @@ textarea{font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;min-height:100px}
 .fld.bad .m{color:var(--bad);font-weight:700}
 .fld.warn input{border-color:var(--warn);background:var(--warn-bg)}
 .fld.warn .m{color:var(--warn);font-weight:700}
+.cmp{border-radius:10px;padding:10px 12px;margin-bottom:8px;border:2px solid var(--line)}
+.cmp .t{display:flex;justify-content:space-between;gap:8px;font-weight:700}
+.cmp .l{font-size:15px;margin-top:2px}
+.cmp .l b{display:inline-block;min-width:58px;color:var(--muted);font-weight:600}
+.cmp.ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.cmp.bad{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+.cmp.warn{background:var(--warn-bg);border-color:var(--warn);color:var(--warn)}
+.cmp .l{color:var(--ink)}
+.cmp.bad .l span{font-weight:700;color:var(--bad)}
+details{margin-top:12px}
+summary{font-weight:600;cursor:pointer;padding:8px 0}
 </style>
 </head>
 <body>
@@ -75,17 +86,24 @@ textarea{font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;min-height:100px}
 </section>
 
 <section class="card hide" id="printCard">
-  <h2>2. Enter what is printed on the pack</h2>
+  <h2>2. Compare the label with the sheet</h2>
+  <div class="row" style="margin-top:0"><button class="primary" id="ocrBtn">Read label from photo</button><button id="ocrOther">Other photo</button></div>
+  <input type="file" id="labelFile" accept="image/*" class="hide">
+  <div class="meta" id="ocrmsg" style="margin:8px 0">Take a clear photo of the whole label (name, MRP, dates, batch, barcode). The first reading downloads the text reader and can take up to a minute.</div>
   <div id="banner"></div>
-  <div class="fld" id="w_name"><label for="f_name">Product name</label><input id="f_name" autocomplete="off"><div class="m" id="m_name"></div></div>
-  <div class="grid">
-    <div class="fld" id="w_wt"><label for="f_wt">Weight (1kg or 500g)</label><input id="f_wt" autocomplete="off" placeholder="1kg"><div class="m" id="m_wt"></div></div>
-    <div class="fld" id="w_mrp"><label for="f_mrp">MRP (₹)</label><input id="f_mrp" inputmode="decimal"><div class="m" id="m_mrp"></div></div>
-    <div class="fld" id="w_pg"><label for="f_pg">Price per gram (₹)</label><input id="f_pg" inputmode="decimal"><div class="m" id="m_pg"></div></div>
-    <div class="fld" id="w_batch"><label for="f_batch">Batch no</label><input id="f_batch" autocomplete="off"><div class="m" id="m_batch"></div></div>
-    <div class="fld" id="w_mfd"><label for="f_mfd">MFD</label><input id="f_mfd" type="date"><div class="m" id="m_mfd"></div></div>
-    <div class="fld" id="w_exp"><label for="f_exp">EXP</label><input id="f_exp" type="date"><div class="m" id="m_exp"></div></div>
-  </div>
+  <div id="compare"></div>
+  <details open>
+    <summary>Fix a wrong reading (tap to edit)</summary>
+    <div class="fld" id="w_name"><label for="f_name">Product name</label><input id="f_name" autocomplete="off"><div class="m" id="m_name"></div></div>
+    <div class="grid">
+      <div class="fld" id="w_wt"><label for="f_wt">Weight (1kg or 500g)</label><input id="f_wt" autocomplete="off" placeholder="1kg"><div class="m" id="m_wt"></div></div>
+      <div class="fld" id="w_mrp"><label for="f_mrp">MRP (₹)</label><input id="f_mrp" inputmode="decimal"><div class="m" id="m_mrp"></div></div>
+      <div class="fld" id="w_pg"><label for="f_pg">Price per gram (₹)</label><input id="f_pg" inputmode="decimal"><div class="m" id="m_pg"></div></div>
+      <div class="fld" id="w_batch"><label for="f_batch">Batch no</label><input id="f_batch" autocomplete="off"><div class="m" id="m_batch"></div></div>
+      <div class="fld" id="w_mfd"><label for="f_mfd">MFD</label><input id="f_mfd" type="date"><div class="m" id="m_mfd"></div></div>
+      <div class="fld" id="w_exp"><label for="f_exp">EXP</label><input id="f_exp" type="date"><div class="m" id="m_exp"></div></div>
+    </div>
+  </details>
   <div class="row"><button id="reset">Clear and scan next</button></div>
 </section>
 
@@ -100,6 +118,7 @@ textarea{font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;min-height:100px}
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script>
 /*READER_START*/
 var P128=["212222","222122","222221","121223","121322","131222","122213","122312","132212","221213","221312","231212","112232","122132","122231","113222","123122","123221","223211","221132","221231","213212","223112","312131","311222","321122","321221","312212","322112","322211","212123","212321","232121","111323","131123","131321","112313","132113","132311","211313","231113","231311","112133","112331","132131","113123","113321","133121","313121","211331","231131","213113","213311","213131","311123","311321","331121","312113","312311","332111","314111","221411","431111","111224","111422","121124","121421","141122","141221","112214","112412","122114","122411","142112","142211","241211","221114","413111","241112","134111","111242","121142","121241","114212","124112","124211","411212","421112","421211","212141","214121","412121","111143","111341","131141","114113","114311","411113","411311","113141","114131","311141","411131","211412","211214","211232","2331112"];
@@ -328,7 +347,8 @@ function decode128(gray,w,h,o){
   function dd(a,b){return Math.round((b-a)/86400000)}
   function fmt(d){return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}
   function addMonths(d,n){var r=new Date(d),day=r.getDate();r.setMonth(r.getMonth()+n);if(r.getDate()!==day)r.setDate(0);return r}
-  function set(id,state,msg){$('w_'+id).className='fld '+state;$('m_'+id).textContent=msg||''}
+  var ST={};
+  function set(id,state,msg){ST[id]={s:state,m:msg||''};$('w_'+id).className='fld '+state;$('m_'+id).textContent=msg||''}
 
   function expRow(cls,label,val){
     var d=document.createElement('div');d.className='chk '+cls;
@@ -411,7 +431,7 @@ function decode128(gray,w,h,o){
     tally(s);
 
     if(!batch){s='';set('batch','')}
-    else{s='ok';set('batch','ok','Entered')}
+    else{s='ok';set('batch','ok','Entered. Check it matches the pack.')}
     tally(s);
 
     var today=new Date();today.setHours(0,0,0,0);
@@ -442,6 +462,39 @@ function decode128(gray,w,h,o){
     else if(unv.length){b.className='banner amber';b.textContent='No errors found, but '+unv.join(', ')+' could not be checked. Add it in the sheet.'}
     else{b.className='banner good';b.textContent='Label is correct'}
     $('banner').innerHTML='';$('banner').appendChild(b);
+    renderCompare(ee0);
+  }
+  var ee0=null;
+  function renderCompare(){
+    var C=$('compare');C.innerHTML='';
+    if(!M)return;
+    var pgS=(M.mrp&&M.wt&&M.wt.u==='g')?'₹'+(M.mrp/M.wt.v).toFixed(3):'-';
+    var mf=dt('mfd'),ex=dt('exp'),eS='-';
+    if(M.shelf){eS=M.shelf+(M.months?' months':' days')+' after MFD';if(mf){var ee=M.months?addMonths(mf,M.shelf):new Date(mf.getTime()+M.shelf*86400000);eS='about '+fmt(ee)}}
+    var wtv=$('f_wt').value.trim(),w2=parseWt(wtv);
+    var rows=[
+      ['name','Product',M.name,$('f_name').value.trim()],
+      ['wt','Weight',M.wt?showW(M.wt):'-',w2?showW(w2):wtv],
+      ['mrp','MRP',M.mrp?'₹'+M.mrp:'missing in sheet',$('f_mrp').value.trim()?'₹'+$('f_mrp').value.trim():''],
+      ['pg','Per gram',pgS,$('f_pg').value.trim()?'₹'+$('f_pg').value.trim():''],
+      ['mfd','MFD','-',mf?fmt(mf):''],
+      ['exp','EXP',eS,ex?fmt(ex):''],
+      ['batch','Batch','not in sheet',$('f_batch').value.trim()]
+    ];
+    rows.forEach(function(r){
+      var st=ST[r[0]]||{s:'',m:''},cls=st.s==='ok'?'ok':st.s==='bad'?'bad':st.s==='warn'?'warn':'';
+      var d=document.createElement('div');d.className='cmp '+cls;
+      var t=document.createElement('div');t.className='t';
+      var a=document.createElement('span');a.textContent=r[1];
+      var b=document.createElement('span');
+      b.textContent=st.s==='ok'?'SAME':st.s==='bad'?'DIFFERENT':st.s==='warn'?'CHECK':(r[3]?'NOT CHECKED':'NOT READ');
+      t.appendChild(a);t.appendChild(b);d.appendChild(t);
+      var l1=document.createElement('div');l1.className='l';l1.innerHTML='<b>Sheet:</b> ';var s1=document.createElement('span');s1.textContent=r[2];l1.appendChild(s1);
+      var l2=document.createElement('div');l2.className='l';l2.innerHTML='<b>Label:</b> ';var s2=document.createElement('span');s2.textContent=r[3]||'-';l2.appendChild(s2);
+      d.appendChild(l1);d.appendChild(l2);
+      if(st.s==='bad'||st.s==='warn'){var l3=document.createElement('div');l3.className='l';l3.style.fontSize='13px';l3.textContent=st.m;d.appendChild(l3)}
+      C.appendChild(d);
+    });
   }
 
   $('barcode').addEventListener('input',lookup);
@@ -466,6 +519,7 @@ function decode128(gray,w,h,o){
   }
 
   // ---------- live camera (own reader) ----------
+  var lastPhoto=null;
   var stream=null,loopOn=false,liveVotes={},frames=0,detector=null,busy=false;
   var LIVE_ANGLES=[0,4,-4,8,-8,90];
   function stopLive(){
@@ -481,7 +535,7 @@ function decode128(gray,w,h,o){
     busy=true;
     var done=function(code){
       busy=false;
-      if(code){stopLive();got(code);return}
+      if(code){stopLive();lastPhoto=null;got(code);return}
       if(++frames%30===0)liveVotes={};
       setTimeout(tick,80);
     };
@@ -551,6 +605,7 @@ function decode128(gray,w,h,o){
     if(!f)return;
     stopLive();
     $('err').textContent='Reading photo... this can take up to 10 seconds.';
+    lastPhoto=f;
     readPhoto(f).then(function(code){return code||fallbackReader(f)}).then(function(code){
       if(code)got(code);
       else $('err').textContent='Could not read a barcode in that photo. Take a close, sharp photo of just the barcode, or type the last digits of the printed code.';
@@ -558,6 +613,73 @@ function decode128(gray,w,h,o){
       $('err').textContent='Could not read that photo. Type the last digits of the printed code instead.';
     });
   };
+
+  // ---------- read printed label (OCR) ----------
+  function isoDate(d,m,y){d=+d;m=+m;y=+y;if(y<100)y+=2000;if(d<1||d>31||m<1||m>12)return '';return y+'-'+(m<10?'0':'')+m+'-'+(d<10?'0':'')+d}
+  function parseLabel(text){
+    var o={name:'',wt:'',mrp:'',pg:'',mfd:'',exp:'',batch:''},m;
+    var lines=text.split(/\r?\n/).map(function(s){return s.trim()}).filter(Boolean);
+    m=text.match(/[MW]RP\D{0,12}?(\d{1,5}(?:[.,]\d{1,2})?)/i);if(m)o.mrp=m[1].replace(',','.');
+    m=text.match(/(\d?\.\d{2,4})\s*per\s*g/i);if(m)o.pg=m[1];
+    var re=/(\d{2})\s*[\/!|.\-:]\s*(\d{2})\s*[\/!|.\-:]\s*(\d{2,4})/g,pm;
+    while((pm=re.exec(text))!==null){
+      var iso=isoDate(pm[1],pm[2],pm[3]);if(!iso)continue;
+      var ctx=text.slice(Math.max(0,pm.index-8),pm.index);
+      if(/x\s*p/i.test(ctx)){if(!o.exp)o.exp=iso}
+      else if(!o.mfd)o.mfd=iso;
+      else if(!o.exp)o.exp=iso;
+    }
+    m=text.match(/Batch\s*n\w\W{0,5}([A-Z0-9]{3,}-?[A-Z0-9\-]{3,})/i);if(m)o.batch=m[1].toUpperCase();
+    var mi=-1,i;
+    for(i=0;i<lines.length;i++){if(/[MW]RP/i.test(lines[i])){mi=i;break}}
+    if(mi>0){
+      var wr=/(\d+(?:\.\d+)?)\s*(kg|k|gms?|g|ml|l)(?![a-z])/i,pl=-1;
+      for(i=mi-1;i>=Math.max(0,mi-3);i--){if(wr.test(lines[i])){pl=i;break}}
+      if(pl<0)pl=mi-1;
+      var line=lines[pl],wm=line.match(wr);
+      if(wm){var u=wm[2].toLowerCase();o.wt=wm[1]+(u==='k'?'kg':u)}
+      var nm=(wm?line.slice(0,wm.index):line).replace(/[-–\s]+$/,'').trim();
+      var brand=pl>0?lines[pl-1]:'';
+      if(/^[A-Za-z]{2,12}$/.test(brand))nm=brand+' '+nm;
+      o.name=nm.replace(/\s+/g,' ');
+    }
+    return o;
+  }
+  function grayContrast(canvas){
+    var x=canvas.getContext('2d'),d=x.getImageData(0,0,canvas.width,canvas.height),p=d.data,hist=new Uint32Array(256),i,n=p.length/4;
+    for(i=0;i<p.length;i+=4){var g=(p[i]*77+p[i+1]*150+p[i+2]*29)>>8;p[i]=g;hist[g]++}
+    var lo=0,hi=255,s=0;
+    for(i=0;i<256;i++){s+=hist[i];if(s>n*0.02){lo=i;break}}
+    s=0;for(i=255;i>=0;i--){s+=hist[i];if(s>n*0.02){hi=i;break}}
+    var span=Math.max(1,hi-lo);
+    for(i=0;i<p.length;i+=4){var v=Math.max(0,Math.min(255,Math.round((p[i]-lo)*255/span)));p[i]=p[i+1]=p[i+2]=v}
+    x.putImageData(d,0,0);
+  }
+  function runOcr(file){
+    var msg=$('ocrmsg');
+    if(typeof Tesseract==='undefined'){msg.textContent='The text reader did not load. Check your internet and reload the page.';return}
+    msg.textContent='Preparing photo...';
+    loadImg(file).then(function(im){
+      var sc=2000/Math.max(im.naturalWidth,im.naturalHeight);
+      var c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*sc);c.height=Math.round(im.naturalHeight*sc);
+      c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+      grayContrast(c);
+      msg.textContent='Reading label... 0%';
+      return Tesseract.createWorker('eng',1,{logger:function(l){if(l.status==='recognizing text')msg.textContent='Reading label... '+Math.round(l.progress*100)+'%';else if(l.status)msg.textContent='Loading text reader... ('+l.status+')'}}).then(function(w){
+        return w.setParameters({tessedit_pageseg_mode:'6'}).then(function(){return w.recognize(c)}).then(function(r){return w.terminate().then(function(){return r.data.text})});
+      });
+    }).then(function(text){
+      var o=parseLabel(text),n=0;
+      var map={name:o.name,wt:o.wt,mrp:o.mrp,pg:o.pg,batch:o.batch,mfd:o.mfd,exp:o.exp};
+      FIELDS.forEach(function(f){$('f_'+f).value=map[f]||'';if(map[f])n++});
+      validate();
+      msg.textContent=n?('Read '+n+' of 7 fields from the photo. Wrong or missing ones can be fixed below.'):'Could not read the label text. Try a closer, sharper photo with good light.';
+      $('banner').scrollIntoView({behavior:'smooth',block:'start'});
+    }).catch(function(){msg.textContent='Could not read that photo. Try again with a sharper photo.'});
+  }
+  $('ocrBtn').onclick=function(){if(lastPhoto)runOcr(lastPhoto);else $('labelFile').click()};
+  $('ocrOther').onclick=function(){$('labelFile').click()};
+  $('labelFile').onchange=function(e){var f=e.target.files&&e.target.files[0];e.target.value='';if(f){lastPhoto=f;runOcr(f)}};
 })();
 </script>
 </body>
