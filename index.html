@@ -1,702 +1,172 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<title>Barcode Label Check</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<style>
-:root{--bg:#f3f5f2;--surface:#fff;--ink:#16211b;--muted:#5d6b62;--line:#d9dfd9;--accent:#0f6b4f;--accent-ink:#fff;--bad:#c4161c;--bad-bg:#fde8e8;--ok:#0f6b4f;--ok-bg:#e3f4ec;--warn:#9a5b00;--warn-bg:#fff1d6;
-box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root{--bg:#101613;--surface:#19221d;--ink:#e8efe9;--muted:#93a399;--line:#2b3730;--accent:#4cc79a;--accent-ink:#06261b;--bad:#ff6b6b;--bad-bg:#3a1517;--ok:#4cc79a;--ok-bg:#12301f;--warn:#ffc15e;--warn-bg:#3a2c0e}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:520px;margin:0 auto;padding:16px}
-h1{font-size:22px;margin:4px 0 12px}
-h2{font-size:16px;margin:0 0 8px}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
-#camwrap{position:relative;border-radius:10px;overflow:hidden;background:#000}
-#cam{width:100%;display:block;max-height:60vh;object-fit:cover}
-#guide{position:absolute;left:4%;right:4%;top:50%;height:34%;transform:translateY(-50%);border:3px solid #4cc79a;border-radius:10px;pointer-events:none}
-.hide{display:none!important}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-button{font:inherit;font-weight:600;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:12px 14px;min-height:46px;cursor:pointer}
-button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);flex:1}
-button.sugg{display:block;width:100%;text-align:left;margin-bottom:8px;border:2px solid var(--warn);background:var(--warn-bg);color:var(--ink)}
-label{display:block;font-size:14px;color:var(--muted);margin:10px 0 4px}
-input,textarea{width:100%;font:inherit;padding:12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
-#barcode{font:600 24px ui-monospace,Menlo,Consolas,monospace;text-transform:uppercase}
-textarea{font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;min-height:100px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
-.meta{color:var(--muted);font-size:14px}
-.msg{color:var(--bad);font-size:14px;margin-top:8px}
-.banner{padding:14px;border-radius:12px;font-weight:700;font-size:18px;margin-bottom:6px}
-.banner.bad{background:var(--bad-bg);color:var(--bad);border:2px solid var(--bad)}
-.banner.good{background:var(--ok-bg);color:var(--ok);border:2px solid var(--ok)}
-.banner.neutral{background:var(--bg);color:var(--muted);border:2px solid var(--line);font-weight:600;font-size:15px}
-.banner.amber{background:var(--warn-bg);color:var(--warn);border:2px solid var(--warn);font-weight:700;font-size:15px}
-.chk{border-radius:10px;padding:10px 12px;margin-bottom:8px;display:flex;justify-content:space-between;gap:10px}
-.chk.ok{background:var(--ok-bg);color:var(--ok);border:2px solid var(--ok)}
-.chk.warn{background:var(--warn-bg);color:var(--warn);border:2px solid var(--warn)}
-.chk.bad{background:var(--bad-bg);color:var(--bad);border:2px solid var(--bad);font-weight:700}
-.chk span:first-child{font-weight:600}
-.chk span:last-child{font-weight:700;text-align:right}
-.fld .m{font-size:13px;margin-top:4px}
-.fld.ok input{border-color:var(--ok);background:var(--ok-bg)}
-.fld.ok .m{color:var(--ok)}
-.fld.bad input{border-color:var(--bad);background:var(--bad-bg);color:var(--bad);font-weight:700}
-.fld.bad .m{color:var(--bad);font-weight:700}
-.fld.warn input{border-color:var(--warn);background:var(--warn-bg)}
-.fld.warn .m{color:var(--warn);font-weight:700}
-.cmp{border-radius:10px;padding:10px 12px;margin-bottom:8px;border:2px solid var(--line)}
-.cmp .t{display:flex;justify-content:space-between;gap:8px;font-weight:700}
-.cmp .l{font-size:15px;margin-top:2px}
-.cmp .l b{display:inline-block;min-width:58px;color:var(--muted);font-weight:600}
-.cmp.ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
-.cmp.bad{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
-.cmp.warn{background:var(--warn-bg);border-color:var(--warn);color:var(--warn)}
-.cmp .l{color:var(--ink)}
-.cmp.bad .l span{font-weight:700;color:var(--bad)}
-details{margin-top:12px}
-summary{font-weight:600;cursor:pointer;padding:8px 0}
-</style>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Small Barcode Scanner</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 16px; }
+    .box { max-width: 680px; margin: 0 auto; display: grid; gap: 12px; }
+    video, canvas, img { width: 100%; border-radius: 10px; background: #000; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    button, input { padding: 10px 14px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #fff; font-size: 15px; }
+    button { cursor: pointer; background: #16a34a; border: none; font-weight: 600; }
+    button.secondary { background: #334155; }
+    #out { padding: 12px; border-radius: 8px; background: #111827; border: 1px solid #374151; white-space: pre-wrap; }
+  </style>
 </head>
 <body>
-<main>
-<h1>Barcode label check</h1>
+  <div class="box">
+    <h2>Small Barcode Reader</h2>
 
-<section class="card">
-  <h2>1. Scan or type the barcode</h2>
-  <div id="camwrap" class="hide"><video id="cam" playsinline muted autoplay></video><div id="guide"></div></div>
-  <div class="meta" style="margin-top:8px">Tip: put the barcode inside the green box, flat, 15 to 20 cm away, in good light. If it won't scan, type the last digits of the code printed under it.</div>
-  <label for="barcode">Barcode / SKU code</label>
-  <input id="barcode" autocomplete="off" autocapitalize="characters" placeholder="SPK0008 or just 178">
-  <div class="row">
-    <button id="start">Scan with camera</button>
-    <button id="stop" class="hide">Stop camera</button>
-    <button class="primary" id="photoBtn">Check a pack photo</button>
-  </div>
-  <input type="file" id="photo" accept="image/*" class="hide">
-  <div id="err" class="msg" role="alert"></div>
-  <div class="meta" id="src"></div>
-</section>
-
-<section class="card hide" id="expCard">
-  <h2>Correct details for this barcode</h2>
-  <div id="expected"></div>
-</section>
-
-<section class="card hide" id="printCard">
-  <h2>2. Result</h2>
-  <div class="meta" id="ocrmsg" style="margin:0 0 8px">The label is read automatically after you check a pack photo. The first time it downloads the text reader and can take up to a minute.</div>
-  <div id="banner"></div>
-  <div class="row"><button id="ocrBtn">Read label again</button><button id="ocrOther">Other photo</button></div>
-  <input type="file" id="labelFile" accept="image/*" class="hide">
-  <details>
-    <summary>See every field, or fix a wrong reading</summary>
-    <div id="compare" style="margin-top:8px"></div>
-    <div class="fld" id="w_name"><label for="f_name">Product name</label><input id="f_name" autocomplete="off"><div class="m" id="m_name"></div></div>
-    <div class="grid">
-      <div class="fld" id="w_wt"><label for="f_wt">Weight (1kg or 500g)</label><input id="f_wt" autocomplete="off" placeholder="1kg"><div class="m" id="m_wt"></div></div>
-      <div class="fld" id="w_mrp"><label for="f_mrp">MRP (₹)</label><input id="f_mrp" inputmode="decimal"><div class="m" id="m_mrp"></div></div>
-      <div class="fld" id="w_pg"><label for="f_pg">Price per gram (₹)</label><input id="f_pg" inputmode="decimal"><div class="m" id="m_pg"></div></div>
-      <div class="fld" id="w_batch"><label for="f_batch">Batch no</label><input id="f_batch" autocomplete="off"><div class="m" id="m_batch"></div></div>
-      <div class="fld" id="w_mfd"><label for="f_mfd">MFD</label><input id="f_mfd" type="date"><div class="m" id="m_mfd"></div></div>
-      <div class="fld" id="w_exp"><label for="f_exp">EXP</label><input id="f_exp" type="date"><div class="m" id="m_exp"></div></div>
+    <div class="row">
+      <button id="startBtn" type="button">Start Camera</button>
+      <button id="snapBtn" type="button" class="secondary">Scan Frame</button>
+      <input id="fileInput" type="file" accept="image/*" />
     </div>
-  </details>
-  <div class="row"><button id="reset">Clear and scan next</button></div>
-</section>
 
-<section class="card">
-  <h2>Extra SKUs on this phone</h2>
-  <div class="meta">Optional. Lines here are added on top of the Google Sheet, and replace the sheet's line for the same barcode. Columns: Barcode, Sku Name, Shelf Life(months), MRP.</div>
-  <label for="master">Extra list</label>
-  <textarea id="master" spellcheck="false"></textarea>
-  <div class="row"><button id="saveMaster">Save</button></div>
-  <div class="meta" id="mnote"></div>
-</section>
-</main>
+    <video id="video" playsinline muted></video>
+    <canvas id="workCanvas" hidden></canvas>
+    <div id="out">Ready. Upload a photo or start the camera.</div>
+  </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
-<script>
-/*READER_START*/
-var P128=["212222","222122","222221","121223","121322","131222","122213","122312","132212","221213","221312","231212","112232","122132","122231","113222","123122","123221","223211","221132","221231","213212","223112","312131","311222","321122","321221","312212","322112","322211","212123","212321","232121","111323","131123","131321","112313","132113","132311","211313","231113","231311","112133","112331","132131","113123","113321","133121","313121","211331","231131","213113","213311","213131","311123","311321","331121","312113","312311","332111","314111","221411","431111","111224","111422","121124","121421","141122","141221","112214","112412","122114","122411","142112","142211","241211","221114","413111","241112","134111","111242","121142","121241","114212","124112","124211","411212","421112","421211","212141","214121","412121","111143","111341","131141","114113","114311","411113","411311","113141","114131","311141","411131","211412","211214","211232","2331112"];
-var REV=P128.map(function(p){return p.split("").reverse().join("")});
-function runsOfLine(v){
-  var n=v.length,half=30,i;
-  var pre=new Float64Array(n+1);for(i=0;i<n;i++)pre[i+1]=pre[i]+v[i];
-  var thr=new Float64Array(n);
-  for(i=0;i<n;i++){var a=Math.max(0,i-half),b=Math.min(n,i+half+1);thr[i]=(pre[b]-pre[a])/(b-a)}
-  var cross=[],firstState=-1;
-  for(i=0;i<n-1;i++){
-    var d0=v[i]-thr[i],d1=v[i+1]-thr[i+1];
-    var s0=d0<0?1:0,s1=d1<0?1:0;
-    if(s0!==s1){cross.push(i+d0/(d0-d1));if(firstState<0)firstState=s1}
-  }
-  var runs=[];
-  for(i=1;i<cross.length;i++)runs.push(cross[i]-cross[i-1]);
-  return{runs:runs,firstDark:firstState===1};
-}
-function matchErr(runs,pos,cnt,pat){
-  var sum=0,mods=0,j;
-  for(j=0;j<cnt;j++){sum+=runs[pos+j];mods+=+pat[j]}
-  var unit=sum/mods,e=0;
-  for(j=0;j<cnt-1;j++){
-    var d=(runs[pos+j]+runs[pos+j+1])/unit-(+pat[j]+ +pat[j+1]);
-    e+=d*d;
-  }
-  return Math.sqrt(e/(cnt-1));
-}
-function bestSym(runs,pos,table,from,to){
-  var bi=-1,be=9;
-  if(pos+6>runs.length)return{i:-1,e:9};
-  for(var k=from;k<=to;k++){var e=matchErr(runs,pos,6,table[k]);if(e<be){be=e;bi=k}}
-  return{i:bi,e:be};
-}
-function valuesToText(v){
-  if(v.length<3)return null;
-  var start=v[0];
-  if(start<103||start>105)return null;
-  var set=start===103?"A":start===104?"B":"C",sum=start,out="";
-  for(var i=1;i<v.length-1;i++){
-    var c=v[i];sum+=c*i;
-    if(set==="C"){
-      if(c<100)out+=(c<10?"0":"")+c;
-      else if(c===100)set="B";else if(c===101)set="A";
-    }else if(set==="B"){
-      if(c<96)out+=String.fromCharCode(c+32);
-      else if(c===99)set="C";else if(c===101)set="A";
-    }else{
-      if(c<64)out+=String.fromCharCode(c+32);
-      else if(c<96)out+=String.fromCharCode(c-64);
-      else if(c===99)set="C";else if(c===100)set="B";
-    }
-  }
-  if(sum%103!==v[v.length-1])return null;
-  return out;
-}
-function revStop(runs,i){
-  var rs="2111332",sum=0,j;
-  for(j=0;j<7;j++)sum+=runs[i+j];
-  var unit=sum/13,e=0;
-  for(j=0;j<6;j++){var d=(runs[i+j]+runs[i+j+1])/unit-(+rs[j]+ +rs[j+1]);e+=d*d}
-  return Math.sqrt(e/6);
-}
-function decodeRuns(runs,firstDark){
-  var n=runs.length,TH=0.9,i,pos;
-  for(var dir=0;dir<2;dir++){
-    for(i=0;i+13<n;i++){
-      if(((i%2===0)!==firstDark))continue;
-      if(dir===0){
-        var s=bestSym(runs,i,P128,103,105);
-        if(s.e>TH)continue;
-        var vals=[s.i],ok=false;pos=i+6;
-        while(pos+6<=n){
-          var nb=bestSym(runs,pos,P128,0,105);
-          var se=pos+7<=n?matchErr(runs,pos,7,P128[106]):9;
-          if(se<nb.e&&se<TH){ok=true;break}
-          if(nb.e>TH)break;
-          vals.push(nb.i);pos+=6;
-        }
-        if(ok){var t=valuesToText(vals);if(t)return t}
-      }else{
-        if(revStop(runs,i)>TH)continue;
-        var list=[];pos=i+7;
-        while(pos+6<=n){
-          var b2=bestSym(runs,pos,REV,103,105);
-          if(b2.e<TH){list.push(b2.i);var t2=valuesToText(list.slice().reverse());if(t2)return t2;list.pop()}
-          var nb2=bestSym(runs,pos,REV,0,102);
-          if(nb2.e>TH)break;
-          list.push(nb2.i);pos+=6;
-        }
-      }
-    }
-  }
-  return null;
-}
-function okText(t){return t&&t.length>=4&&/^[\x20-\x7e]+$/.test(t)&&/[A-Za-z0-9]{3}/.test(t)}
-function sampleLine(gray,w,h,x0,y0,dx,dy,len){
-  var line=new Float64Array(len),k;
-  for(k=0;k<len;k++){
-    var x=x0+dx*k,y=y0+dy*k;
-    if(x<0||y<0||x>=w-1||y>=h-1){line[k]=255;continue}
-    var xi=x|0,yi=y|0,fx=x-xi,fy=y-yi,o=yi*w+xi;
-    line[k]=gray[o]*(1-fx)*(1-fy)+gray[o+1]*fx*(1-fy)+gray[o+w]*(1-fx)*fy+gray[o+w+1]*fx*fy;
-  }
-  return line;
-}
-/* o: {angles, votes, isKnown, deadline, spacing} */
-function decode128(gray,w,h,o){
-  var votes=o.votes||{},sp=o.spacing||6,cnt=0;
-  for(var ai=0;ai<o.angles.length;ai++){
-    var a=o.angles[ai]*Math.PI/180,dx=Math.cos(a),dy=Math.sin(a);
-    var cx=w/2,cy=h/2,diag=Math.sqrt(w*w+h*h),len=Math.floor(diag),px=-dy,py=dx;
-    var rows=Math.max(30,Math.round(diag*0.9/sp));
-    for(var r=0;r<rows;r++){
-      if((++cnt%25===0)&&o.deadline&&Date.now()>o.deadline)return null;
-      var off=(r/(rows-1)-0.5)*diag*0.9;
-      var line=sampleLine(gray,w,h,cx+px*off-dx*diag/2,cy+py*off-dy*diag/2,dx,dy,len);
-      var ru=runsOfLine(line);
-      var t=decodeRuns(ru.runs,ru.firstDark);
-      if(okText(t)){
-        votes[t]=(votes[t]||0)+1;
-        if(votes[t]>=2||(o.isKnown&&o.isKnown(t)))return t;
-      }
-    }
-  }
-  return null;
-}
-/*READER_END*/
-</script>
-<script>
-(function(){
-  var SHEET_URL='https://docs.google.com/spreadsheets/d/e/2PACX-1vRAB2na89aEPAViic_va0Te6ravW9Kb4wfWT5Md3cVtH25qCvHhubJFzreTEKTkE9X_l236MNn2nAF9/pub?gid=0&single=true&output=csv';
+  <!-- ZXing UMD build for GitHub Pages (no bundler needed) -->
+  <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
+  <!-- Optional OCR fallback for printed SKU text like STP0274 -->
+  <script src="https://unpkg.com/tesseract.js@5/dist/tesseract.min.js"></script>
 
-  var $=function(id){return document.getElementById(id)};
-  var DEFAULT="Barcode,Sku Name,Shelf Life(months),MRP\nSPK0008,SuperK Fried Gram - 500g,6,74";
-  var M=null,sheetMaster={};
-  var FIELDS=['name','wt','mrp','pg','batch','mfd','exp'];
-  var UNIT_RX='kgs?|kilos?|gms?|grams?|g|ml|ltrs?|litres?|liters?|l';
+  <script>
+    const video = document.getElementById("video");
+    const workCanvas = document.getElementById("workCanvas");
+    const out = document.getElementById("out");
+    let stream = null;
 
-  function parseWt(s){
-    s=String(s==null?'':s).toLowerCase().replace(/\s/g,'');
-    var m=s.match(new RegExp('^(\\d+(?:\\.\\d+)?)('+UNIT_RX+')$'));
-    if(!m)return null;
-    var v=parseFloat(m[1]),u=m[2];
-    if(/^k/.test(u))return{v:Math.round(v*1000*1000)/1000,u:'g'};
-    if(/^(g|gm|gms|gram|grams)$/.test(u))return{v:v,u:'g'};
-    if(u==='ml')return{v:v,u:'ml'};
-    return{v:Math.round(v*1000*1000)/1000,u:'ml'};
-  }
-  function wtFromName(n){
-    var r=new RegExp('(\\d+(?:\\.\\d+)?)\\s*('+UNIT_RX+')\\b','ig'),m,last=null;
-    while((m=r.exec(n))!==null)last=m;
-    return last?parseWt(last[1]+last[2]):null;
-  }
-  function showW(w){
-    if(w.u==='g')return w.v>=1000&&w.v%1000===0?(w.v/1000)+' kg':w.v+' g';
-    return w.v>=1000&&w.v%1000===0?(w.v/1000)+' L':w.v+' ml';
-  }
-  function stripW(s){return String(s).replace(new RegExp('[-–]?\\s*\\d+(?:\\.\\d+)?\\s*(?:'+UNIT_RX+'|n|rs)\\b','ig'),'')}
+    const hints = new Map();
+    hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [
+      ZXing.BarcodeFormat.CODE_128,
+      ZXing.BarcodeFormat.CODE_39,
+      ZXing.BarcodeFormat.CODE_93,
+      ZXing.BarcodeFormat.EAN_13,
+      ZXing.BarcodeFormat.EAN_8,
+      ZXing.BarcodeFormat.UPC_A
+    ]);
+    hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+    const zxingReader = new ZXing.BrowserMultiFormatReader(hints);
 
-  function csvRows(text){
-    var rows=[],row=[],cur='',q=false,i,c;
-    for(i=0;i<text.length;i++){
-      c=text[i];
-      if(q){if(c==='"'){if(text[i+1]==='"'){cur+='"';i++}else q=false}else cur+=c}
-      else if(c==='"')q=true;
-      else if(c===','){row.push(cur);cur=''}
-      else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(cur);rows.push(row);row=[];cur=''}
-      else cur+=c;
-    }
-    if(cur!==''||row.length){row.push(cur);rows.push(row)}
-    return rows;
-  }
-  function buildMaster(text){
-    var rows=csvRows(text),m={};
-    if(!rows.length)return m;
-    var h=rows[0].map(function(s){return s.trim().toLowerCase()});
-    function find(rx){for(var i=0;i<h.length;i++)if(rx.test(h[i]))return i;return -1}
-    var skuI=find(/barcode|^sku$|^code/),nameI=find(/name/),mrpI=find(/^mrp/),shI=find(/shelf/);
-    var months=shI<0||!/day/.test(h[shI]);
-    if(skuI<0||nameI<0){skuI=0;nameI=1;shI=2;mrpI=3;months=true}
-    for(var r=1;r<rows.length;r++){
-      var p=rows[r].map(function(s){return s.trim()});
-      var code=(p[skuI]||'').toUpperCase();
-      if(!code)continue;
-      var name=p[nameI]||'';
-      var mrp=mrpI>=0?parseFloat(String(p[mrpI]||'').replace(/[^\d.]/g,'')):NaN;
-      var sh=shI>=0?parseFloat(p[shI]):NaN;
-      m[code]={sku:code,name:name,wt:wtFromName(name),mrp:isNaN(mrp)||mrp<=0?null:mrp,shelf:isNaN(sh)||sh<=0?null:sh,months:months};
-    }
-    return m;
-  }
-  function currentMaster(){
-    var all={},k,man=buildMaster($('master').value);
-    for(k in sheetMaster)all[k]=sheetMaster[k];
-    for(k in man)all[k]=man[k];
-    return all;
-  }
-  function isKnown(t){return !!currentMaster()[String(t).toUpperCase()]}
-
-  var saved=null;try{saved=localStorage.getItem('bc_extra5')}catch(e){}
-  $('master').value=saved!==null?saved:DEFAULT;
-  try{var cache=localStorage.getItem('bc_sheet5');if(cache)sheetMaster=buildMaster(cache)}catch(e){}
-  function srcNote(){
-    var n=Object.keys(sheetMaster).length;
-    $('src').textContent=n?('List from Google Sheet: '+n+' SKUs.'):'Google Sheet list not loaded yet. Check your internet.';
-  }
-  function loadSheet(){
-    fetch(SHEET_URL,{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){
-      var m=buildMaster(t);
-      if(Object.keys(m).length){sheetMaster=m;try{localStorage.setItem('bc_sheet5',t)}catch(e){}}
-      srcNote();lookup();
-    }).catch(function(){srcNote()});
-  }
-  srcNote();loadSheet();
-
-  $('saveMaster').onclick=function(){
-    try{localStorage.setItem('bc_extra5',$('master').value)}catch(e){}
-    $('mnote').textContent='Saved.';lookup();
-  };
-
-  function norm(s){return String(s).toLowerCase().replace(/[^a-z0-9]/g,'')}
-  function num(id){var v=$('f_'+id).value.trim();var n=parseFloat(v);return v===''||isNaN(n)?null:n}
-  function dt(id){var v=$('f_'+id).value;return v?new Date(v+'T00:00:00'):null}
-  function dd(a,b){return Math.round((b-a)/86400000)}
-  function fmt(d){return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}
-  function addMonths(d,n){var r=new Date(d),day=r.getDate();r.setMonth(r.getMonth()+n);if(r.getDate()!==day)r.setDate(0);return r}
-  var ST={};
-  function set(id,state,msg){ST[id]={s:state,m:msg||''};$('w_'+id).className='fld '+state;$('m_'+id).textContent=msg||''}
-
-  function expRow(cls,label,val){
-    var d=document.createElement('div');d.className='chk '+cls;
-    var a=document.createElement('span');a.textContent=label;
-    var b=document.createElement('span');b.textContent=val;
-    d.appendChild(a);d.appendChild(b);return d;
-  }
-
-  function lookup(){
-    var code=$('barcode').value.trim().toUpperCase();
-    $('expected').innerHTML='';
-    if(!code){M=null;$('expCard').classList.add('hide');$('printCard').classList.add('hide');return}
-    var all=currentMaster();
-    M=all[code]||null;
-    $('expCard').classList.remove('hide');
-    if(!M){
-      $('printCard').classList.add('hide');
-      var list=code.length>=2?Object.keys(all).filter(function(k){return k.indexOf(code)>-1}).slice(0,8):[];
-      if(list.length){
-        $('expected').appendChild(expRow('warn','Not found','Did you mean:'));
-        list.forEach(function(k){
-          var b=document.createElement('button');b.className='sugg';
-          b.textContent=k+'  -  '+all[k].name;
-          b.onclick=function(){$('barcode').value=k;lookup();$('expCard').scrollIntoView({behavior:'smooth',block:'start'})};
-          $('expected').appendChild(b);
-        });
-      }else{
-        $('expected').appendChild(expRow('bad',code,'Not in the list'));
-      }
-      return;
-    }
-    var E=$('expected');
-    E.appendChild(expRow('ok','Barcode',M.sku));
-    E.appendChild(expRow('ok','Product',M.name));
-    E.appendChild(M.wt?expRow('ok','Weight',showW(M.wt)):expRow('warn','Weight','Not in the name'));
-    E.appendChild(M.mrp?expRow('ok','MRP','₹'+M.mrp):expRow('warn','MRP','Missing in sheet'));
-    if(M.mrp&&M.wt&&M.wt.u==='g')E.appendChild(expRow('ok','Price per gram','₹'+(M.mrp/M.wt.v).toFixed(3)));
-    E.appendChild(M.shelf?expRow('ok','Shelf life',M.shelf+(M.months?' months':' days')):expRow('warn','Shelf life','Missing in sheet'));
-    $('printCard').classList.remove('hide');
-    validate();
-  }
-
-  function validate(){
-    if(!M)return;
-    var bad=0,filled=0,unv=[];
-    var name=$('f_name').value.trim(),batch=$('f_batch').value.trim();
-    var wtRaw=$('f_wt').value.trim(),wt=parseWt(wtRaw),mrp=num('mrp'),pg=num('pg'),mfd=dt('mfd'),exp=dt('exp');
-    function tally(s){if(s!=='')filled++;if(s==='bad')bad++}
-    var s;
-
-    if(!name){s='';set('name','')}
-    else if(norm(stripW(name))===norm(stripW(M.name))||norm(stripW(name)).indexOf(norm(stripW(M.name)))>-1||norm(stripW(M.name)).indexOf(norm(stripW(name)))>-1){s='ok';set('name','ok','Correct')}
-    else{s='bad';set('name','bad','Wrong. Should be: '+M.name)}
-    tally(s);
-
-    if(wtRaw===''){s='';set('wt','')}
-    else if(wt===null){s='bad';set('wt','bad','Type like 1kg or 500g')}
-    else if(!M.wt){s='warn';set('wt','warn','Weight is not in the sheet name, cannot check');unv.push('weight')}
-    else if(wt.u===M.wt.u&&wt.v===M.wt.v){s='ok';set('wt','ok','Correct')}
-    else{s='bad';set('wt','bad','Wrong. Should be '+showW(M.wt)+' (label says '+showW(wt)+')')}
-    tally(s);
-
-    if(mrp===null){s='';set('mrp','')}
-    else if(!M.mrp){s='warn';set('mrp','warn','MRP is missing in the sheet, cannot check');unv.push('MRP')}
-    else if(mrp===M.mrp){s='ok';set('mrp','ok','Correct')}
-    else{s='bad';set('mrp','bad','Wrong. Should be ₹'+M.mrp)}
-    tally(s);
-
-    if(pg===null){s='';set('pg','')}
-    else if(!M.wt||M.wt.u!=='g'){s='warn';set('pg','warn','Per gram not checked for this unit')}
-    else{
-      var base=M.mrp?M.mrp:mrp;
-      if(!base){s='warn';set('pg','warn','Enter MRP to check');unv.push('price per gram')}
-      else{
-        var pe=base/M.wt.v;
-        if(Math.abs(pg-pe)<0.0006||Math.abs(pg-Math.round(pe*100)/100)<0.0006){s='ok';set('pg','ok','Correct')}
-        else{s='bad';set('pg','bad','Wrong. Should be ₹'+pe.toFixed(3)+' (or '+pe.toFixed(2)+')')}
-      }
-    }
-    tally(s);
-
-    if(!batch){s='';set('batch','')}
-    else{s='ok';set('batch','ok','Entered. Check it matches the pack.')}
-    tally(s);
-
-    var today=new Date();today.setHours(0,0,0,0);
-    if(!mfd){s='';set('mfd','')}
-    else if(mfd>today){s='bad';set('mfd','bad','Wrong. MFD is in the future')}
-    else{s='ok';set('mfd','ok','Correct')}
-    tally(s);
-
-    if(!exp){s='';set('exp','')}
-    else if(mfd&&exp<=mfd){s='bad';set('exp','bad','Wrong. EXP must be after MFD')}
-    else if(exp<today){s='bad';set('exp','bad','Expired '+(-dd(today,exp))+' days ago')}
-    else{
-      var shelfBad=false,ee=null;
-      if(mfd&&M.shelf){
-        ee=M.months?addMonths(mfd,M.shelf):new Date(mfd.getTime()+M.shelf*86400000);
-        shelfBad=Math.abs(dd(ee,exp))>(M.months?5:3);
-      }
-      if(shelfBad){s='bad';set('exp','bad','Wrong. Should be about '+fmt(ee)+' ('+M.shelf+(M.months?' months':' days')+' after MFD)')}
-      else if(dd(today,exp)<=30){s='warn';set('exp','warn','Expires in '+dd(today,exp)+' days')}
-      else if(mfd&&!M.shelf){s='warn';set('exp','warn','Shelf life is missing in the sheet, cannot check');unv.push('shelf life')}
-      else{s='ok';set('exp','ok','Correct')}
-    }
-    tally(s);
-
-    var FN={name:'Product name',wt:'Weight',mrp:'MRP',pg:'Price per gram',batch:'Batch',mfd:'MFD',exp:'EXP'};
-    var V=$('banner');V.innerHTML='';
-    var vb=document.createElement('div');
-    if(bad){
-      vb.className='banner bad';vb.style.fontSize='22px';vb.textContent='PRINT IS WRONG';V.appendChild(vb);
-      FIELDS.forEach(function(f){
-        var st=ST[f];
-        if(st&&st.s==='bad'){
-          var r=document.createElement('div');r.className='chk bad';
-          var a=document.createElement('span');a.textContent=FN[f];
-          var c=document.createElement('span');c.textContent=st.m.replace(/^Wrong\.\s*/,'');
-          r.appendChild(a);r.appendChild(c);V.appendChild(r);
+    document.getElementById("startBtn").addEventListener("click", async () => {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: {
+          facingMode: { ideal: "environment" },
+          width: { ideal: 1920 },
+          height: { ideal: 1080 },
+          advanced: [{ focusMode: "continuous" }]
         }
       });
-    }else if(filled===0){
-      vb.className='banner neutral';vb.textContent='Check a pack photo to see if the print is right.';V.appendChild(vb);
-    }else if(filled<4){
-      vb.className='banner neutral';vb.textContent='Only '+filled+' field(s) read, no mistakes so far. Open "See every field" to add the rest, or take a clearer photo.';V.appendChild(vb);
-    }else{
-      vb.className='banner good';vb.style.fontSize='22px';vb.textContent='PRINT IS CORRECT';V.appendChild(vb);
-      if(unv.length){var n2=document.createElement('div');n2.className='meta';n2.textContent='Not checked (missing in the sheet): '+unv.join(', ')+'.';V.appendChild(n2)}
-    }
-    renderCompare(ee0);
-  }
-  var ee0=null;
-  function renderCompare(){
-    var C=$('compare');C.innerHTML='';
-    if(!M)return;
-    var pgS=(M.mrp&&M.wt&&M.wt.u==='g')?'₹'+(M.mrp/M.wt.v).toFixed(3):'-';
-    var mf=dt('mfd'),ex=dt('exp'),eS='-';
-    if(M.shelf){eS=M.shelf+(M.months?' months':' days')+' after MFD';if(mf){var ee=M.months?addMonths(mf,M.shelf):new Date(mf.getTime()+M.shelf*86400000);eS='about '+fmt(ee)}}
-    var wtv=$('f_wt').value.trim(),w2=parseWt(wtv);
-    var rows=[
-      ['name','Product',M.name,$('f_name').value.trim()],
-      ['wt','Weight',M.wt?showW(M.wt):'-',w2?showW(w2):wtv],
-      ['mrp','MRP',M.mrp?'₹'+M.mrp:'missing in sheet',$('f_mrp').value.trim()?'₹'+$('f_mrp').value.trim():''],
-      ['pg','Per gram',pgS,$('f_pg').value.trim()?'₹'+$('f_pg').value.trim():''],
-      ['mfd','MFD','-',mf?fmt(mf):''],
-      ['exp','EXP',eS,ex?fmt(ex):''],
-      ['batch','Batch','not in sheet',$('f_batch').value.trim()]
-    ];
-    rows.forEach(function(r){
-      var st=ST[r[0]]||{s:'',m:''},cls=st.s==='ok'?'ok':st.s==='bad'?'bad':st.s==='warn'?'warn':'';
-      var d=document.createElement('div');d.className='cmp '+cls;
-      var t=document.createElement('div');t.className='t';
-      var a=document.createElement('span');a.textContent=r[1];
-      var b=document.createElement('span');
-      b.textContent=st.s==='ok'?'SAME':st.s==='bad'?'DIFFERENT':st.s==='warn'?'CHECK':(r[3]?'NOT CHECKED':'NOT READ');
-      t.appendChild(a);t.appendChild(b);d.appendChild(t);
-      var l1=document.createElement('div');l1.className='l';l1.innerHTML='<b>Sheet:</b> ';var s1=document.createElement('span');s1.textContent=r[2];l1.appendChild(s1);
-      var l2=document.createElement('div');l2.className='l';l2.innerHTML='<b>Label:</b> ';var s2=document.createElement('span');s2.textContent=r[3]||'-';l2.appendChild(s2);
-      d.appendChild(l1);d.appendChild(l2);
-      if(st.s==='bad'||st.s==='warn'){var l3=document.createElement('div');l3.className='l';l3.style.fontSize='13px';l3.textContent=st.m;d.appendChild(l3)}
-      C.appendChild(d);
-    });
-  }
+      video.srcObject = stream;
+      await video.play();
 
-  $('barcode').addEventListener('input',lookup);
-  FIELDS.forEach(function(f){$('f_'+f).addEventListener('input',validate);$('f_'+f).addEventListener('change',validate)});
-  $('reset').onclick=function(){
-    FIELDS.forEach(function(f){$('f_'+f).value='';set(f,'')});
-    $('barcode').value='';lookup();$('barcode').focus();
-  };
-
-  function got(text){$('err').textContent='';$('barcode').value=text.trim();if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){};lookup();$('expCard').scrollIntoView({behavior:'smooth',block:'start'})}
-
-  // ---------- image helpers ----------
-  function toGray(src,sw,sh,maxDim){
-    var sc=Math.min(1,maxDim/Math.max(sw,sh));
-    var w=Math.max(1,Math.round(sw*sc)),h=Math.max(1,Math.round(sh*sc));
-    var c=document.createElement('canvas');c.width=w;c.height=h;
-    var x=c.getContext('2d',{willReadFrequently:true});
-    x.drawImage(src,0,0,w,h);
-    var d=x.getImageData(0,0,w,h).data,g=new Uint8Array(w*h);
-    for(var i=0,j=0;i<g.length;i++,j+=4)g[i]=(d[j]*77+d[j+1]*150+d[j+2]*29)>>8;
-    return{g:g,w:w,h:h};
-  }
-
-  // ---------- live camera (own reader) ----------
-  var lastPhoto=null;
-  var stream=null,loopOn=false,liveVotes={},frames=0,detector=null,busy=false;
-  var LIVE_ANGLES=[0,4,-4,8,-8,90];
-  function stopLive(){
-    loopOn=false;
-    if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}
-    $('cam').srcObject=null;
-    $('camwrap').classList.add('hide');$('stop').classList.add('hide');$('start').classList.remove('hide');
-  }
-  function tick(){
-    if(!loopOn)return;
-    var v=$('cam');
-    if(!v.videoWidth||busy){setTimeout(tick,150);return}
-    busy=true;
-    var done=function(code){
-      busy=false;
-      if(code){stopLive();lastPhoto=null;got(code);return}
-      if(++frames%30===0)liveVotes={};
-      setTimeout(tick,80);
-    };
-    if(detector){
-      detector.detect(v).then(function(r){
-        if(r&&r.length&&r[0].rawValue)done(r[0].rawValue);else ownDecode(v,done);
-      }).catch(function(){ownDecode(v,done)});
-    }else ownDecode(v,done);
-  }
-  function ownDecode(v,cb){
-    var im=toGray(v,v.videoWidth,v.videoHeight,1280);
-    var code=null;
-    try{code=decode128(im.g,im.w,im.h,{angles:LIVE_ANGLES,votes:liveVotes,isKnown:isKnown,deadline:Date.now()+700,spacing:8})}catch(e){}
-    cb(code);
-  }
-  $('start').onclick=function(){
-    $('err').textContent='';
-    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('err').textContent='This browser cannot use the camera here. Use Safari or Chrome, or Check a pack photo.';return}
-    try{if('BarcodeDetector' in window)detector=new BarcodeDetector({formats:['code_128','ean_13','ean_8','upc_a','upc_e','code_39','qr_code']})}catch(e){detector=null}
-    navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})
-    .then(function(s){
-      stream=s;var v=$('cam');v.srcObject=s;v.muted=true;v.setAttribute('playsinline','');
-      $('camwrap').classList.remove('hide');$('start').classList.add('hide');$('stop').classList.remove('hide');
-      return v.play();
-    }).then(function(){loopOn=true;liveVotes={};frames=0;busy=false;tick()})
-    .catch(function(){stopLive();$('err').textContent='Camera could not start. Allow camera access in Settings, or use Check a pack photo, or type the code.'});
-  };
-  $('stop').onclick=stopLive;
-
-  // ---------- photo ----------
-  var PHOTO_ANGLES=[0,3,-3,6,-6,10,-10,14,-14,20,-20,28,-28,90,87,93,84,-84,80,100];
-  function loadImg(file){
-    return new Promise(function(res,rej){
-      var url=URL.createObjectURL(file),im=new Image();
-      im.onload=function(){res(im)};im.onerror=function(){rej(new Error('img'))};im.src=url;
-    });
-  }
-  function later(fn){return new Promise(function(res){setTimeout(function(){res(fn())},30)})}
-  function readPhoto(file){
-    return loadImg(file).then(function(im){
-      var sw=im.naturalWidth,sh=im.naturalHeight,sizes=[1600,2200,1100],i=0;
-      function next(){
-        if(i>=sizes.length)return null;
-        var md=sizes[i++];
-        if(md>Math.max(sw,sh)*1.2&&i>1)return next();
-        return later(function(){
-          var g=toGray(im,sw,sh,md);
-          return decode128(g.g,g.w,g.h,{angles:PHOTO_ANGLES,isKnown:isKnown,deadline:Date.now()+9000,spacing:6});
-        }).then(function(code){return code||next()});
+      const track = stream.getVideoTracks()[0];
+      const caps = track.getCapabilities?.();
+      if (caps?.zoom) {
+        const z = Math.min(caps.zoom.max, Math.max(caps.zoom.min, 2));
+        await track.applyConstraints({ advanced: [{ zoom: z }] }).catch(() => {});
       }
-      return next();
+      out.textContent = "Camera started. Tap Scan Frame or upload a photo.";
     });
-  }
-  function fallbackReader(file){
-    if(typeof Html5Qrcode==='undefined')return Promise.resolve(null);
-    var tmp=document.createElement('div');tmp.id='tmpreader';tmp.className='hide';document.body.appendChild(tmp);
-    var sc=new Html5Qrcode('tmpreader',{verbose:false});
-    return sc.scanFileV2(file,false).then(function(r){return r.decodedText}).catch(function(){return null}).then(function(t){
-      try{sc.clear()}catch(e){}
-      if(tmp.parentNode)tmp.parentNode.removeChild(tmp);
-      return t;
-    });
-  }
-  $('photoBtn').onclick=function(){$('photo').click()};
-  $('photo').onchange=function(e){
-    var f=e.target.files&&e.target.files[0];e.target.value='';
-    if(!f)return;
-    stopLive();
-    $('err').textContent='Reading photo... this can take up to 10 seconds.';
-    lastPhoto=f;
-    readPhoto(f).then(function(code){return code||fallbackReader(f)}).then(function(code){
-      if(code){got(code);if(M)runOcr(f)}
-      else $('err').textContent='Could not read a barcode in that photo. Take a close, sharp photo of just the barcode, or type the last digits of the printed code.';
-    }).catch(function(){
-      $('err').textContent='Could not read that photo. Type the last digits of the printed code instead.';
-    });
-  };
 
-  // ---------- read printed label (OCR) ----------
-  function isoDate(d,m,y){d=+d;m=+m;y=+y;if(y<100)y+=2000;if(d<1||d>31||m<1||m>12)return '';return y+'-'+(m<10?'0':'')+m+'-'+(d<10?'0':'')+d}
-  function parseLabel(text){
-    var o={name:'',wt:'',mrp:'',pg:'',mfd:'',exp:'',batch:''},m;
-    var lines=text.split(/\r?\n/).map(function(s){return s.trim()}).filter(Boolean);
-    m=text.match(/[MW]RP\D{0,12}?(\d{1,5}(?:[.,]\d{1,2})?)/i);if(m)o.mrp=m[1].replace(',','.');
-    m=text.match(/(\d?\.\d{2,4})\s*per\s*g/i);if(m)o.pg=m[1];
-    var re=/(\d{2})\s*[\/!|.\-:]\s*(\d{2})\s*[\/!|.\-:]\s*(\d{2,4})/g,pm;
-    while((pm=re.exec(text))!==null){
-      var iso=isoDate(pm[1],pm[2],pm[3]);if(!iso)continue;
-      var ctx=text.slice(Math.max(0,pm.index-8),pm.index);
-      if(/x\s*p/i.test(ctx)){if(!o.exp)o.exp=iso}
-      else if(!o.mfd)o.mfd=iso;
-      else if(!o.exp)o.exp=iso;
-    }
-    m=text.match(/Batch\s*n\w\W{0,5}([A-Z0-9]{3,}-?[A-Z0-9\-]{3,})/i);if(m)o.batch=m[1].toUpperCase();
-    var mi=-1,i;
-    for(i=0;i<lines.length;i++){if(/[MW]RP/i.test(lines[i])){mi=i;break}}
-    if(mi>0){
-      var wr=/(\d+(?:\.\d+)?)\s*(kg|k|gms?|g|ml|l)(?![a-z])/i,pl=-1;
-      for(i=mi-1;i>=Math.max(0,mi-3);i--){if(wr.test(lines[i])){pl=i;break}}
-      if(pl<0)pl=mi-1;
-      var line=lines[pl],wm=line.match(wr);
-      if(wm){var u=wm[2].toLowerCase();o.wt=wm[1]+(u==='k'?'kg':u)}
-      var nm=(wm?line.slice(0,wm.index):line).replace(/[-–\s]+$/,'').trim();
-      var brand=pl>0?lines[pl-1]:'';
-      if(/^[A-Za-z]{2,12}$/.test(brand))nm=brand+' '+nm;
-      o.name=nm.replace(/\s+/g,' ');
-    }
-    return o;
-  }
-  function grayContrast(canvas){
-    var x=canvas.getContext('2d'),d=x.getImageData(0,0,canvas.width,canvas.height),p=d.data,hist=new Uint32Array(256),i,n=p.length/4;
-    for(i=0;i<p.length;i+=4){var g=(p[i]*77+p[i+1]*150+p[i+2]*29)>>8;p[i]=g;hist[g]++}
-    var lo=0,hi=255,s=0;
-    for(i=0;i<256;i++){s+=hist[i];if(s>n*0.02){lo=i;break}}
-    s=0;for(i=255;i>=0;i--){s+=hist[i];if(s>n*0.02){hi=i;break}}
-    var span=Math.max(1,hi-lo);
-    for(i=0;i<p.length;i+=4){var v=Math.max(0,Math.min(255,Math.round((p[i]-lo)*255/span)));p[i]=p[i+1]=p[i+2]=v}
-    x.putImageData(d,0,0);
-  }
-  function runOcr(file){
-    var msg=$('ocrmsg');
-    if(typeof Tesseract==='undefined'){msg.textContent='The text reader did not load. Check your internet and reload the page.';return}
-    msg.textContent='Preparing photo...';
-    loadImg(file).then(function(im){
-      var sc=2000/Math.max(im.naturalWidth,im.naturalHeight);
-      var c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*sc);c.height=Math.round(im.naturalHeight*sc);
-      c.getContext('2d').drawImage(im,0,0,c.width,c.height);
-      grayContrast(c);
-      msg.textContent='Reading label... 0%';
-      return Tesseract.createWorker('eng',1,{logger:function(l){if(l.status==='recognizing text')msg.textContent='Reading label... '+Math.round(l.progress*100)+'%';else if(l.status)msg.textContent='Loading text reader... ('+l.status+')'}}).then(function(w){
-        return w.setParameters({tessedit_pageseg_mode:'6'}).then(function(){return w.recognize(c)}).then(function(r){return w.terminate().then(function(){return r.data.text})});
+    document.getElementById("snapBtn").addEventListener("click", async () => {
+      if (!video.videoWidth) return;
+      workCanvas.width = video.videoWidth;
+      workCanvas.height = video.videoHeight;
+      workCanvas.getContext("2d").drawImage(video, 0, 0);
+      await runScan(workCanvas);
+    });
+
+    document.getElementById("fileInput").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const img = await createImageBitmap(file);
+      workCanvas.width = img.width;
+      workCanvas.height = img.height;
+      workCanvas.getContext("2d").drawImage(img, 0, 0);
+      await runScan(workCanvas);
+    });
+
+    function makeCrops(src) {
+      const w = src.width, h = src.height;
+      const rects = [
+        [0, h * 0.35, w, h * 0.35],
+        [w * 0.1, h * 0.4, w * 0.8, h * 0.3],
+        [0, 0, w, h]
+      ];
+      return rects.map(([x, y, rw, rh]) => {
+        const scale = rw < 1000 ? 2.5 : 1.5;
+        const c = document.createElement("canvas");
+        c.width = Math.round(rw * scale);
+        c.height = Math.round(rh * scale);
+        const ctx = c.getContext("2d");
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.filter = "grayscale(100%) contrast(180%) brightness(105%)";
+        ctx.drawImage(src, x, y, rw, rh, 0, 0, c.width, c.height);
+        return c;
       });
-    }).then(function(text){
-      var o=parseLabel(text),n=0;
-      var map={name:o.name,wt:o.wt,mrp:o.mrp,pg:o.pg,batch:o.batch,mfd:o.mfd,exp:o.exp};
-      FIELDS.forEach(function(f){$('f_'+f).value=map[f]||'';if(map[f])n++});
-      validate();
-      msg.textContent=n?('Read '+n+' of 7 fields from the photo. Wrong or missing ones can be fixed below.'):'Could not read the label text. Try a closer, sharper photo with good light.';
-      $('banner').scrollIntoView({behavior:'smooth',block:'start'});
-    }).catch(function(){msg.textContent='Could not read that photo. Try again with a sharper photo.'});
-  }
-  $('ocrBtn').onclick=function(){if(lastPhoto)runOcr(lastPhoto);else $('labelFile').click()};
-  $('ocrOther').onclick=function(){$('labelFile').click()};
-  $('labelFile').onchange=function(e){var f=e.target.files&&e.target.files[0];e.target.value='';if(f){lastPhoto=f;runOcr(f)}};
-})();
-</script>
+    }
+
+    function rotateCanvas(src, deg) {
+      const rad = (deg * Math.PI) / 180;
+      const c = document.createElement("canvas");
+      c.width = src.width;
+      c.height = src.height;
+      const ctx = c.getContext("2d");
+      ctx.translate(c.width / 2, c.height / 2);
+      ctx.rotate(rad);
+      ctx.drawImage(src, -src.width / 2, -src.height / 2);
+      return c;
+    }
+
+    async function decodeCanvas(c) {
+      if ("BarcodeDetector" in window) {
+        try {
+          const det = new BarcodeDetector({
+            formats: ["code_128", "code_39", "code_93", "ean_13", "ean_8", "upc_a"]
+          });
+          const res = await det.detect(c);
+          if (res[0]?.rawValue) return { code: res[0].rawValue.trim(), via: "BarcodeDetector" };
+        } catch (_) {}
+      }
+      try {
+        const res = await zxingReader.decodeFromCanvas(c);
+        const text = res?.getText?.()?.trim();
+        if (text) return { code: text, via: "ZXing" };
+      } catch (_) {}
+      return null;
+    }
+
+    async function runScan(src) {
+      out.textContent = "Scanning...";
+      const angles = [0, -8, 8];
+
+      for (const deg of angles) {
+        const base = deg === 0 ? src : rotateCanvas(src, deg);
+        for (const crop of makeCrops(base)) {
+          const hit = await decodeCanvas(crop);
+          if (hit) {
+            out.textContent = `Found: ${hit.code} (${hit.via}, angle ${deg}°)`;
+            return;
+          }
+        }
+      }
+
+      // Fallback OCR for printed SKU codes like SPK0007 / STP0274
+      const ocrCrop = makeCrops(src)[0];
+      const { data } = await Tesseract.recognize(ocrCrop, "eng");
+      const match = data.text.match(/\b(SPK|STP)\d{3,6}\b/i);
+      out.textContent = match
+        ? `Barcode unreadable; OCR SKU guess: ${match[0].toUpperCase()}`
+        : `No barcode found.\nOCR text:\n${data.text.trim()}`;
+    }
+  </script>
 </body>
 </html>
