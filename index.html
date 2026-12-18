@@ -19,6 +19,7 @@ h2{font-size:16px;margin:0 0 8px}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 button{font:inherit;font-weight:600;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:12px 14px;min-height:46px;cursor:pointer}
 button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);flex:1}
+button.sugg{display:block;width:100%;text-align:left;margin-bottom:8px;border:2px solid var(--warn);background:var(--warn-bg);color:var(--ink)}
 label{display:block;font-size:14px;color:var(--muted);margin:10px 0 4px}
 input,textarea{width:100%;font:inherit;padding:12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
 #barcode{font:600 24px ui-monospace,Menlo,Consolas,monospace;text-transform:uppercase}
@@ -54,9 +55,9 @@ textarea{font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;min-height:100px}
 <section class="card">
   <h2>1. Scan or type the barcode</h2>
   <div id="reader" class="off"></div>
-  <div class="meta" id="tip" style="margin-top:8px">Tip: hold the barcode flat, about 10 to 15 cm away, in good light. Fill the box with the bars.</div>
+  <div class="meta" style="margin-top:8px">Tip: hold the barcode flat, 10 to 15 cm away, in good light. If it won't scan, type the last digits of the code printed under it.</div>
   <label for="barcode">Barcode / SKU code</label>
-  <input id="barcode" autocomplete="off" autocapitalize="characters" placeholder="SPK0008">
+  <input id="barcode" autocomplete="off" autocapitalize="characters" placeholder="SPK0008 or just 178">
   <div class="row">
     <button class="primary" id="start">Scan with camera</button>
     <button id="stop" class="hide">Stop camera</button>
@@ -98,6 +99,7 @@ textarea{font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;min-height:100px}
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@ericblade/quagga2@1.8.4/dist/quagga.min.js"></script>
 <script>
 (function(){
   var SHEET_URL='https://docs.google.com/spreadsheets/d/e/2PACX-1vRAB2na89aEPAViic_va0Te6ravW9Kb4wfWT5Md3cVtH25qCvHhubJFzreTEKTkE9X_l236MNn2nAF9/pub?gid=0&single=true&output=csv';
@@ -208,11 +210,23 @@ textarea{font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;min-height:100px}
     var code=$('barcode').value.trim().toUpperCase();
     $('expected').innerHTML='';
     if(!code){M=null;$('expCard').classList.add('hide');$('printCard').classList.add('hide');return}
-    M=currentMaster()[code]||null;
+    var all=currentMaster();
+    M=all[code]||null;
     $('expCard').classList.remove('hide');
     if(!M){
-      $('expected').appendChild(expRow('bad',code,'Not in the list'));
       $('printCard').classList.add('hide');
+      var list=code.length>=2?Object.keys(all).filter(function(k){return k.indexOf(code)>-1}).slice(0,8):[];
+      if(list.length){
+        $('expected').appendChild(expRow('warn','Not found','Did you mean:'));
+        list.forEach(function(k){
+          var b=document.createElement('button');b.className='sugg';
+          b.textContent=k+'  -  '+all[k].name;
+          b.onclick=function(){$('barcode').value=k;lookup();$('expCard').scrollIntoView({behavior:'smooth',block:'start'})};
+          $('expected').appendChild(b);
+        });
+      }else{
+        $('expected').appendChild(expRow('bad',code,'Not in the list'));
+      }
       return;
     }
     var E=$('expected');
@@ -308,7 +322,7 @@ textarea{font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;min-height:100px}
 
   function got(text){$('err').textContent='';$('barcode').value=text.trim();if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){};lookup();$('expCard').scrollIntoView({behavior:'smooth',block:'start'})}
 
-  // ---- Scanner (improved for long 1D barcodes) ----
+  // ---- Live camera ----
   function getScanner(){
     if(!scanner){
       var F=Html5QrcodeSupportedFormats;
@@ -321,14 +335,7 @@ textarea{font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;min-height:100px}
     return scanner;
   }
   function camConfig(sharp){
-    var c={
-      fps:15,
-      qrbox:function(w,h){
-        var bw=Math.floor(Math.min(w*0.92,480));
-        var bh=Math.max(Math.floor(Math.min(h*0.55,170)),90);
-        return{width:bw,height:bh};
-      }
-    };
+    var c={fps:15,qrbox:function(w,h){return{width:Math.floor(Math.min(w*0.92,480)),height:Math.max(Math.floor(Math.min(h*0.55,170)),90)}}};
     if(sharp)c.videoConstraints={facingMode:'environment',width:{ideal:1920},height:{ideal:1080}};
     return c;
   }
@@ -355,19 +362,72 @@ textarea{font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;min-height:100px}
     });
   };
   $('stop').onclick=function(){stopCam()};
+
+  // ---- Photo: two readers, several sizes ----
+  function loadImg(file){
+    return new Promise(function(res,rej){
+      var url=URL.createObjectURL(file),im=new Image();
+      im.onload=function(){res(im)};im.onerror=function(){rej(new Error('img'))};im.src=url;
+    });
+  }
+  function quaggaTry(dataUrl,w){
+    return new Promise(function(res){
+      if(typeof Quagga==='undefined'){res(null);return}
+      try{
+        Quagga.decodeSingle({
+          src:dataUrl,numOfWorkers:0,locate:true,
+          inputStream:{size:w},
+          locator:{patchSize:'medium',halfSample:false},
+          decoder:{readers:['code_128_reader','ean_reader','ean_8_reader','upc_reader','code_39_reader','i2of5_reader']}
+        },function(r){res(r&&r.codeResult&&r.codeResult.code?r.codeResult.code:null)});
+      }catch(e){res(null)}
+    });
+  }
+  function drawScaled(im,w,rot){
+    var sc=w/Math.max(im.naturalWidth,im.naturalHeight);
+    var cw=Math.round(im.naturalWidth*sc),ch=Math.round(im.naturalHeight*sc);
+    var c=document.createElement('canvas');
+    if(rot){c.width=ch;c.height=cw}else{c.width=cw;c.height=ch}
+    var x=c.getContext('2d');
+    if(rot){x.translate(c.width,0);x.rotate(Math.PI/2)}
+    x.drawImage(im,0,0,cw,ch);
+    return c.toDataURL('image/jpeg',0.92);
+  }
+  function quaggaPhoto(file){
+    return loadImg(file).then(function(im){
+      var sizes=[1600,1000,2400,700],rots=[false,true],jobs=[];
+      sizes.forEach(function(w){rots.forEach(function(r){jobs.push([w,r])})});
+      var i=0;
+      function next(){
+        if(i>=jobs.length)return Promise.resolve(null);
+        var j=jobs[i++];
+        return quaggaTry(drawScaled(im,j[0],j[1]),j[0]).then(function(code){return code||next()});
+      }
+      return next();
+    });
+  }
   $('photoBtn').onclick=function(){$('photo').click()};
   $('photo').onchange=function(e){
     var f=e.target.files&&e.target.files[0];if(!f)return;
-    if(typeof Html5Qrcode==='undefined'){$('err').textContent='Scanner library did not load.';return}
+    $('err').textContent='Reading photo...';
     stopCam().then(function(){
+      if(typeof Html5Qrcode==='undefined')return null;
       $('reader').classList.remove('off');
-      return getScanner().scanFileV2(f,false);
-    }).then(function(r){$('reader').classList.add('off');got(r.decodedText)})
-    .catch(function(){$('reader').classList.add('off');$('err').textContent='No barcode found in that photo. Try a closer, sharper shot, or type the code.'});
+      return getScanner().scanFileV2(f,false).then(function(r){return r.decodedText}).catch(function(){return null});
+    }).then(function(code){
+      if(code)return code;
+      return quaggaPhoto(f);
+    }).then(function(code){
+      $('reader').classList.add('off');
+      if(code){got(code)}
+      else{$('err').textContent='Could not read a barcode in that photo. Take a close, sharp photo of just the barcode, or type the last digits of the printed code.'}
+    }).catch(function(){
+      $('reader').classList.add('off');
+      $('err').textContent='Could not read that photo. Type the last digits of the printed code instead.';
+    });
     e.target.value='';
   };
 })();
-
 </script>
 </body>
 </html>
