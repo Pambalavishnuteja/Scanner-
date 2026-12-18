@@ -54,6 +54,7 @@ textarea{font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;min-height:100px}
 <section class="card">
   <h2>1. Scan or type the barcode</h2>
   <div id="reader" class="off"></div>
+  <div class="meta" id="tip" style="margin-top:8px">Tip: hold the barcode flat, about 10 to 15 cm away, in good light. Fill the box with the bars.</div>
   <label for="barcode">Barcode / SKU code</label>
   <input id="barcode" autocomplete="off" autocapitalize="characters" placeholder="SPK0008">
   <div class="row">
@@ -306,18 +307,52 @@ textarea{font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;min-height:100px}
   };
 
   function got(text){$('err').textContent='';$('barcode').value=text.trim();if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){};lookup();$('expCard').scrollIntoView({behavior:'smooth',block:'start'})}
-  function getScanner(){if(!scanner)scanner=new Html5Qrcode('reader',{verbose:false});return scanner}
+
+  // ---- Scanner (improved for long 1D barcodes) ----
+  function getScanner(){
+    if(!scanner){
+      var F=Html5QrcodeSupportedFormats;
+      scanner=new Html5Qrcode('reader',{
+        verbose:false,
+        formatsToSupport:[F.CODE_128,F.CODE_39,F.CODE_93,F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.ITF,F.CODABAR,F.QR_CODE],
+        experimentalFeatures:{useBarCodeDetectorIfSupported:true}
+      });
+    }
+    return scanner;
+  }
+  function camConfig(sharp){
+    var c={
+      fps:15,
+      qrbox:function(w,h){
+        var bw=Math.floor(Math.min(w*0.92,480));
+        var bh=Math.max(Math.floor(Math.min(h*0.55,170)),90);
+        return{width:bw,height:bh};
+      }
+    };
+    if(sharp)c.videoConstraints={facingMode:'environment',width:{ideal:1920},height:{ideal:1080}};
+    return c;
+  }
   function stopCam(){
     if(scanner&&running){return scanner.stop().then(function(){running=false;scanner.clear();$('reader').classList.add('off');$('stop').classList.add('hide');$('start').classList.remove('hide')}).catch(function(){})}
     return Promise.resolve();
   }
+  function onScan(t){stopCam().then(function(){got(t)})}
+  function started(){running=true;$('start').classList.add('hide');$('stop').classList.remove('hide')}
   $('start').onclick=function(){
     $('err').textContent='';
     if(typeof Html5Qrcode==='undefined'){$('err').textContent='Scanner library did not load. Check your connection and reload.';return}
     $('reader').classList.remove('off');
-    getScanner().start({facingMode:'environment'},{fps:10,qrbox:{width:260,height:160}},function(t){stopCam().then(function(){got(t)})},function(){})
-    .then(function(){running=true;$('start').classList.add('hide');$('stop').classList.remove('hide')})
-    .catch(function(){$('reader').classList.add('off');$('err').textContent='Camera could not start. Allow camera access, or use Scan a photo, or type the code.'});
+    var s=getScanner();
+    s.start({facingMode:'environment'},camConfig(true),onScan,function(){})
+    .then(started)
+    .catch(function(){
+      s.start({facingMode:'environment'},camConfig(false),onScan,function(){})
+      .then(started)
+      .catch(function(){
+        $('reader').classList.add('off');
+        $('err').textContent='Camera could not start. Allow camera access in your phone settings, or use Scan a photo, or type the code.';
+      });
+    });
   };
   $('stop').onclick=function(){stopCam()};
   $('photoBtn').onclick=function(){$('photo').click()};
@@ -332,6 +367,7 @@ textarea{font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;min-height:100px}
     e.target.value='';
   };
 })();
+
 </script>
 </body>
 </html>
