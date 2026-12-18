@@ -71,9 +71,9 @@ summary{font-weight:600;cursor:pointer;padding:8px 0}
   <label for="barcode">Barcode / SKU code</label>
   <input id="barcode" autocomplete="off" autocapitalize="characters" placeholder="SPK0008 or just 178">
   <div class="row">
-    <button class="primary" id="start">Scan with camera</button>
+    <button id="start">Scan with camera</button>
     <button id="stop" class="hide">Stop camera</button>
-    <button id="photoBtn">Scan a photo</button>
+    <button class="primary" id="photoBtn">Check a pack photo</button>
   </div>
   <input type="file" id="photo" accept="image/*" class="hide">
   <div id="err" class="msg" role="alert"></div>
@@ -86,14 +86,14 @@ summary{font-weight:600;cursor:pointer;padding:8px 0}
 </section>
 
 <section class="card hide" id="printCard">
-  <h2>2. Compare the label with the sheet</h2>
-  <div class="row" style="margin-top:0"><button class="primary" id="ocrBtn">Read label from photo</button><button id="ocrOther">Other photo</button></div>
-  <input type="file" id="labelFile" accept="image/*" class="hide">
-  <div class="meta" id="ocrmsg" style="margin:8px 0">Take a clear photo of the whole label (name, MRP, dates, batch, barcode). The first reading downloads the text reader and can take up to a minute.</div>
+  <h2>2. Result</h2>
+  <div class="meta" id="ocrmsg" style="margin:0 0 8px">The label is read automatically after you check a pack photo. The first time it downloads the text reader and can take up to a minute.</div>
   <div id="banner"></div>
-  <div id="compare"></div>
-  <details open>
-    <summary>Fix a wrong reading (tap to edit)</summary>
+  <div class="row"><button id="ocrBtn">Read label again</button><button id="ocrOther">Other photo</button></div>
+  <input type="file" id="labelFile" accept="image/*" class="hide">
+  <details>
+    <summary>See every field, or fix a wrong reading</summary>
+    <div id="compare" style="margin-top:8px"></div>
     <div class="fld" id="w_name"><label for="f_name">Product name</label><input id="f_name" autocomplete="off"><div class="m" id="m_name"></div></div>
     <div class="grid">
       <div class="fld" id="w_wt"><label for="f_wt">Weight (1kg or 500g)</label><input id="f_wt" autocomplete="off" placeholder="1kg"><div class="m" id="m_wt"></div></div>
@@ -456,12 +456,28 @@ function decode128(gray,w,h,o){
     }
     tally(s);
 
-    var b=document.createElement('div');
-    if(bad){b.className='banner bad';b.textContent='Do not use. '+bad+' wrong'}
-    else if(filled<FIELDS.length){b.className='banner neutral';b.textContent='Fill in each field to check it'}
-    else if(unv.length){b.className='banner amber';b.textContent='No errors found, but '+unv.join(', ')+' could not be checked. Add it in the sheet.'}
-    else{b.className='banner good';b.textContent='Label is correct'}
-    $('banner').innerHTML='';$('banner').appendChild(b);
+    var FN={name:'Product name',wt:'Weight',mrp:'MRP',pg:'Price per gram',batch:'Batch',mfd:'MFD',exp:'EXP'};
+    var V=$('banner');V.innerHTML='';
+    var vb=document.createElement('div');
+    if(bad){
+      vb.className='banner bad';vb.style.fontSize='22px';vb.textContent='PRINT IS WRONG';V.appendChild(vb);
+      FIELDS.forEach(function(f){
+        var st=ST[f];
+        if(st&&st.s==='bad'){
+          var r=document.createElement('div');r.className='chk bad';
+          var a=document.createElement('span');a.textContent=FN[f];
+          var c=document.createElement('span');c.textContent=st.m.replace(/^Wrong\.\s*/,'');
+          r.appendChild(a);r.appendChild(c);V.appendChild(r);
+        }
+      });
+    }else if(filled===0){
+      vb.className='banner neutral';vb.textContent='Check a pack photo to see if the print is right.';V.appendChild(vb);
+    }else if(filled<4){
+      vb.className='banner neutral';vb.textContent='Only '+filled+' field(s) read, no mistakes so far. Open "See every field" to add the rest, or take a clearer photo.';V.appendChild(vb);
+    }else{
+      vb.className='banner good';vb.style.fontSize='22px';vb.textContent='PRINT IS CORRECT';V.appendChild(vb);
+      if(unv.length){var n2=document.createElement('div');n2.className='meta';n2.textContent='Not checked (missing in the sheet): '+unv.join(', ')+'.';V.appendChild(n2)}
+    }
     renderCompare(ee0);
   }
   var ee0=null;
@@ -553,7 +569,7 @@ function decode128(gray,w,h,o){
   }
   $('start').onclick=function(){
     $('err').textContent='';
-    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('err').textContent='This browser cannot use the camera here. Use Safari or Chrome, or Scan a photo.';return}
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('err').textContent='This browser cannot use the camera here. Use Safari or Chrome, or Check a pack photo.';return}
     try{if('BarcodeDetector' in window)detector=new BarcodeDetector({formats:['code_128','ean_13','ean_8','upc_a','upc_e','code_39','qr_code']})}catch(e){detector=null}
     navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})
     .then(function(s){
@@ -561,7 +577,7 @@ function decode128(gray,w,h,o){
       $('camwrap').classList.remove('hide');$('start').classList.add('hide');$('stop').classList.remove('hide');
       return v.play();
     }).then(function(){loopOn=true;liveVotes={};frames=0;busy=false;tick()})
-    .catch(function(){stopLive();$('err').textContent='Camera could not start. Allow camera access in Settings, or use Scan a photo, or type the code.'});
+    .catch(function(){stopLive();$('err').textContent='Camera could not start. Allow camera access in Settings, or use Check a pack photo, or type the code.'});
   };
   $('stop').onclick=stopLive;
 
@@ -607,7 +623,7 @@ function decode128(gray,w,h,o){
     $('err').textContent='Reading photo... this can take up to 10 seconds.';
     lastPhoto=f;
     readPhoto(f).then(function(code){return code||fallbackReader(f)}).then(function(code){
-      if(code)got(code);
+      if(code){got(code);if(M)runOcr(f)}
       else $('err').textContent='Could not read a barcode in that photo. Take a close, sharp photo of just the barcode, or type the last digits of the printed code.';
     }).catch(function(){
       $('err').textContent='Could not read that photo. Type the last digits of the printed code instead.';
