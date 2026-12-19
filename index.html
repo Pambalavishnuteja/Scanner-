@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Barcode Label Check</title>
+<title>Label Print Check</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{--bg:#f3f5f2;--surface:#fff;--ink:#16211b;--muted:#5d6b62;--line:#d9dfd9;--accent:#0f6b4f;--accent-ink:#fff;--bad:#c4161c;--bad-bg:#fde8e8;--ok:#0f6b4f;--ok-bg:#e3f4ec;--warn:#9a5b00;--warn-bg:#fff1d6;
@@ -33,7 +33,6 @@ textarea{font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;min-height:100px}
 .banner.bad{background:var(--bad-bg);color:var(--bad);border:2px solid var(--bad)}
 .banner.good{background:var(--ok-bg);color:var(--ok);border:2px solid var(--ok)}
 .banner.neutral{background:var(--bg);color:var(--muted);border:2px solid var(--line);font-weight:600;font-size:15px}
-.banner.amber{background:var(--warn-bg);color:var(--warn);border:2px solid var(--warn);font-weight:700;font-size:15px}
 .chk{border-radius:10px;padding:10px 12px;margin-bottom:8px;display:flex;justify-content:space-between;gap:10px}
 .chk.ok{background:var(--ok-bg);color:var(--ok);border:2px solid var(--ok)}
 .chk.warn{background:var(--warn-bg);color:var(--warn);border:2px solid var(--warn)}
@@ -47,53 +46,41 @@ textarea{font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;min-height:100px}
 .fld.bad .m{color:var(--bad);font-weight:700}
 .fld.warn input{border-color:var(--warn);background:var(--warn-bg)}
 .fld.warn .m{color:var(--warn);font-weight:700}
-.cmp{border-radius:10px;padding:10px 12px;margin-bottom:8px;border:2px solid var(--line)}
-.cmp .t{display:flex;justify-content:space-between;gap:8px;font-weight:700}
-.cmp .l{font-size:15px;margin-top:2px}
-.cmp .l b{display:inline-block;min-width:58px;color:var(--muted);font-weight:600}
-.cmp.ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
-.cmp.bad{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
-.cmp.warn{background:var(--warn-bg);border-color:var(--warn);color:var(--warn)}
-.cmp .l{color:var(--ink)}
-.cmp.bad .l span{font-weight:700;color:var(--bad)}
 details{margin-top:12px}
 summary{font-weight:600;cursor:pointer;padding:8px 0}
 </style>
 </head>
 <body>
 <main>
-<h1>Barcode label check</h1>
+<h1>Label print check</h1>
 
 <section class="card">
-  <h2>1. Scan or type the barcode</h2>
-  <div id="camwrap" class="hide"><video id="cam" playsinline muted autoplay></video><div id="guide"></div></div>
-  <div class="meta" style="margin-top:8px">Tip: put the barcode inside the green box, flat, 15 to 20 cm away, in good light. If it won't scan, type the last digits of the code printed under it.</div>
-  <label for="barcode">Barcode / SKU code</label>
-  <input id="barcode" autocomplete="off" autocapitalize="characters" placeholder="SPK0008 or just 178">
-  <div class="row">
-    <button id="start">Scan with camera</button>
-    <button id="stop" class="hide">Stop camera</button>
-    <button class="primary" id="photoBtn">Check a pack photo</button>
-  </div>
-  <input type="file" id="photo" accept="image/*" class="hide">
+  <h2>1. Take a photo of the label</h2>
+  <div class="meta">Hold the phone 20 to 30 cm away so the whole label is in the photo (name, MRP, dates, batch and barcode). Keep it flat, in good light.</div>
+  <div class="row"><button class="primary" id="photoBtn">Take photo of the label</button><button id="galleryBtn">From gallery</button></div>
+  <input type="file" id="photo" accept="image/*" capture="environment" class="hide">
+  <input type="file" id="photoG" accept="image/*" class="hide">
   <div id="err" class="msg" role="alert"></div>
-  <div class="meta" id="src"></div>
+  <label for="barcode">Barcode not read? Type the code (or last digits)</label>
+  <input id="barcode" autocomplete="off" autocapitalize="characters" placeholder="SPK0008 or just 178">
+  <button id="start" class="hide"></button><button id="stop" class="hide"></button>
+  <div id="camwrap" class="hide"><video id="cam" playsinline muted autoplay></video><div id="guide"></div></div>
+  <div class="meta" id="src" style="margin-top:8px"></div>
 </section>
 
 <section class="card hide" id="expCard">
-  <h2>Correct details for this barcode</h2>
+  <h2>What the sheet says for this barcode</h2>
   <div id="expected"></div>
 </section>
 
 <section class="card hide" id="printCard">
   <h2>2. Result</h2>
-  <div class="meta" id="ocrmsg" style="margin:0 0 8px">The label is read automatically after you check a pack photo. The first time it downloads the text reader and can take up to a minute.</div>
+  <div class="meta" id="ocrmsg" style="margin:0 0 8px">The label text is read automatically from your photo. The first time it downloads the text reader and can take up to a minute.</div>
   <div id="banner"></div>
   <div class="row"><button id="ocrBtn">Read label again</button><button id="ocrOther">Other photo</button></div>
   <input type="file" id="labelFile" accept="image/*" class="hide">
   <details>
-    <summary>See every field, or fix a wrong reading</summary>
-    <div id="compare" style="margin-top:8px"></div>
+    <summary>Fix a wrong reading</summary>
     <div class="fld" id="w_name"><label for="f_name">Product name</label><input id="f_name" autocomplete="off"><div class="m" id="m_name"></div></div>
     <div class="grid">
       <div class="fld" id="w_wt"><label for="f_wt">Weight (1kg or 500g)</label><input id="f_wt" autocomplete="off" placeholder="1kg"><div class="m" id="m_wt"></div></div>
@@ -254,7 +241,7 @@ function decode128(gray,w,h,o){
   var SHEET_URL='https://docs.google.com/spreadsheets/d/e/2PACX-1vRAB2na89aEPAViic_va0Te6ravW9Kb4wfWT5Md3cVtH25qCvHhubJFzreTEKTkE9X_l236MNn2nAF9/pub?gid=0&single=true&output=csv';
 
   var $=function(id){return document.getElementById(id)};
-  var DEFAULT="Barcode,Sku Name,Shelf Life(months),MRP\nSPK0008,SuperK Fried Gram - 500g,6,74";
+  var DEFAULT="Barcode,Sku Name,Shelf Life(months),MRP\n";
   var M=null,sheetMaster={};
   var FIELDS=['name','wt','mrp','pg','batch','mfd','exp'];
   var UNIT_RX='kgs?|kilos?|gms?|grams?|g|ml|ltrs?|litres?|liters?|l';
@@ -320,7 +307,7 @@ function decode128(gray,w,h,o){
   }
   function isKnown(t){return !!currentMaster()[String(t).toUpperCase()]}
 
-  var saved=null;try{saved=localStorage.getItem('bc_extra5')}catch(e){}
+  var saved=null;try{saved=localStorage.getItem('bc_extra6')}catch(e){}
   $('master').value=saved!==null?saved:DEFAULT;
   try{var cache=localStorage.getItem('bc_sheet5');if(cache)sheetMaster=buildMaster(cache)}catch(e){}
   function srcNote(){
@@ -337,7 +324,7 @@ function decode128(gray,w,h,o){
   srcNote();loadSheet();
 
   $('saveMaster').onclick=function(){
-    try{localStorage.setItem('bc_extra5',$('master').value)}catch(e){}
+    try{localStorage.setItem('bc_extra6',$('master').value)}catch(e){}
     $('mnote').textContent='Saved.';lookup();
   };
 
@@ -456,61 +443,28 @@ function decode128(gray,w,h,o){
     }
     tally(s);
 
-    var FN={name:'Product name',wt:'Weight',mrp:'MRP',pg:'Price per gram',batch:'Batch',mfd:'MFD',exp:'EXP'};
+    var FN={name:'Product name',wt:'Weight',mrp:'MRP',pg:'Price per gram',mfd:'MFD',exp:'EXP',batch:'Batch'};
     var V=$('banner');V.innerHTML='';
     var vb=document.createElement('div');
-    if(bad){
-      vb.className='banner bad';vb.style.fontSize='22px';vb.textContent='PRINT IS WRONG';V.appendChild(vb);
-      FIELDS.forEach(function(f){
-        var st=ST[f];
-        if(st&&st.s==='bad'){
-          var r=document.createElement('div');r.className='chk bad';
-          var a=document.createElement('span');a.textContent=FN[f];
-          var c=document.createElement('span');c.textContent=st.m.replace(/^Wrong\.\s*/,'');
-          r.appendChild(a);r.appendChild(c);V.appendChild(r);
-        }
-      });
-    }else if(filled===0){
-      vb.className='banner neutral';vb.textContent='Check a pack photo to see if the print is right.';V.appendChild(vb);
-    }else if(filled<4){
-      vb.className='banner neutral';vb.textContent='Only '+filled+' field(s) read, no mistakes so far. Open "See every field" to add the rest, or take a clearer photo.';V.appendChild(vb);
-    }else{
-      vb.className='banner good';vb.style.fontSize='22px';vb.textContent='PRINT IS CORRECT';V.appendChild(vb);
-      if(unv.length){var n2=document.createElement('div');n2.className='meta';n2.textContent='Not checked (missing in the sheet): '+unv.join(', ')+'.';V.appendChild(n2)}
-    }
-    renderCompare(ee0);
-  }
-  var ee0=null;
-  function renderCompare(){
-    var C=$('compare');C.innerHTML='';
-    if(!M)return;
-    var pgS=(M.mrp&&M.wt&&M.wt.u==='g')?'₹'+(M.mrp/M.wt.v).toFixed(3):'-';
-    var mf=dt('mfd'),ex=dt('exp'),eS='-';
-    if(M.shelf){eS=M.shelf+(M.months?' months':' days')+' after MFD';if(mf){var ee=M.months?addMonths(mf,M.shelf):new Date(mf.getTime()+M.shelf*86400000);eS='about '+fmt(ee)}}
-    var wtv=$('f_wt').value.trim(),w2=parseWt(wtv);
-    var rows=[
-      ['name','Product',M.name,$('f_name').value.trim()],
-      ['wt','Weight',M.wt?showW(M.wt):'-',w2?showW(w2):wtv],
-      ['mrp','MRP',M.mrp?'₹'+M.mrp:'missing in sheet',$('f_mrp').value.trim()?'₹'+$('f_mrp').value.trim():''],
-      ['pg','Per gram',pgS,$('f_pg').value.trim()?'₹'+$('f_pg').value.trim():''],
-      ['mfd','MFD','-',mf?fmt(mf):''],
-      ['exp','EXP',eS,ex?fmt(ex):''],
-      ['batch','Batch','not in sheet',$('f_batch').value.trim()]
-    ];
-    rows.forEach(function(r){
-      var st=ST[r[0]]||{s:'',m:''},cls=st.s==='ok'?'ok':st.s==='bad'?'bad':st.s==='warn'?'warn':'';
-      var d=document.createElement('div');d.className='cmp '+cls;
-      var t=document.createElement('div');t.className='t';
-      var a=document.createElement('span');a.textContent=r[1];
-      var b=document.createElement('span');
-      b.textContent=st.s==='ok'?'SAME':st.s==='bad'?'DIFFERENT':st.s==='warn'?'CHECK':(r[3]?'NOT CHECKED':'NOT READ');
-      t.appendChild(a);t.appendChild(b);d.appendChild(t);
-      var l1=document.createElement('div');l1.className='l';l1.innerHTML='<b>Sheet:</b> ';var s1=document.createElement('span');s1.textContent=r[2];l1.appendChild(s1);
-      var l2=document.createElement('div');l2.className='l';l2.innerHTML='<b>Label:</b> ';var s2=document.createElement('span');s2.textContent=r[3]||'-';l2.appendChild(s2);
-      d.appendChild(l1);d.appendChild(l2);
-      if(st.s==='bad'||st.s==='warn'){var l3=document.createElement('div');l3.className='l';l3.style.fontSize='13px';l3.textContent=st.m;d.appendChild(l3)}
-      C.appendChild(d);
+    if(bad){vb.className='banner bad';vb.style.fontSize='22px';vb.textContent='PRINT IS WRONG';}
+    else if(filled===0){vb.className='banner neutral';vb.textContent='Take a photo of the label to see if the print is right.';}
+    else if(filled<4){vb.className='banner neutral';vb.textContent='Only '+filled+' field(s) read, no mistakes so far. Fix or add the rest below, or take a clearer photo.';}
+    else{vb.className='banner good';vb.style.fontSize='22px';vb.textContent='PRINT IS CORRECT';}
+    V.appendChild(vb);
+    var wtv=$('f_wt').value.trim(),w2=parseWt(wtv),mf2=dt('mfd'),ex2=dt('exp');
+    var LV={name:name,wt:w2?showW(w2):wtv,mrp:$('f_mrp').value.trim()?'₹'+$('f_mrp').value.trim():'',pg:$('f_pg').value.trim()?'₹'+$('f_pg').value.trim():'',mfd:mf2?fmt(mf2):'',exp:ex2?fmt(ex2):'',batch:batch};
+    ['name','wt','mrp','pg','mfd','exp','batch'].forEach(function(f){
+      var st=ST[f]||{s:'',m:''};
+      if(!LV[f])return;
+      var cls=st.s==='bad'?'bad':st.s==='warn'?'warn':'ok';
+      var r=document.createElement('div');r.className='chk '+cls;r.style.flexWrap='wrap';
+      var a=document.createElement('span');a.textContent=FN[f];
+      var c=document.createElement('span');c.textContent=LV[f];
+      r.appendChild(a);r.appendChild(c);
+      if(st.s==='bad'||st.s==='warn'){var x=document.createElement('div');x.style.flexBasis='100%';x.style.fontSize='14px';x.style.fontWeight='600';x.textContent=st.m.replace(/^Wrong\.\s*/,'');r.appendChild(x)}
+      V.appendChild(r);
     });
+    if(unv.length){var n2=document.createElement('div');n2.className='meta';n2.textContent='Not checked (missing in the sheet): '+unv.join(', ')+'.';V.appendChild(n2)}
   }
 
   $('barcode').addEventListener('input',lookup);
@@ -616,19 +570,22 @@ function decode128(gray,w,h,o){
     });
   }
   $('photoBtn').onclick=function(){$('photo').click()};
-  $('photo').onchange=function(e){
+  var onPhoto=function(e){
     var f=e.target.files&&e.target.files[0];e.target.value='';
     if(!f)return;
     stopLive();
-    $('err').textContent='Reading photo... this can take up to 10 seconds.';
+    $('err').style.color='var(--muted)';$('err').textContent='Reading the barcode from the photo... up to 10 seconds.';
     lastPhoto=f;
     readPhoto(f).then(function(code){return code||fallbackReader(f)}).then(function(code){
-      if(code){got(code);if(M)runOcr(f)}
-      else $('err').textContent='Could not read a barcode in that photo. Take a close, sharp photo of just the barcode, or type the last digits of the printed code.';
+      $('err').style.color='';
+      if(code){$('err').textContent='';got(code);if(M)runOcr(f)}
+      else $('err').textContent='Could not read the barcode in that photo. Take another photo a little closer, or type the code below.';
     }).catch(function(){
       $('err').textContent='Could not read that photo. Type the last digits of the printed code instead.';
     });
   };
+  $('photo').onchange=onPhoto;$('photoG').onchange=onPhoto;
+  $('galleryBtn').onclick=function(){$('photoG').click()};
 
   // ---------- read printed label (OCR) ----------
   function isoDate(d,m,y){d=+d;m=+m;y=+y;if(y<100)y+=2000;if(d<1||d>31||m<1||m>12)return '';return y+'-'+(m<10?'0':'')+m+'-'+(d<10?'0':'')+d}
@@ -700,4 +657,3 @@ function decode128(gray,w,h,o){
 </script>
 </body>
 </html>
-
