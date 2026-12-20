@@ -5,22 +5,20 @@
 <title>Label Print Check</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
-:root{--bg:#f3f5f2;--surface:#fff;--ink:#16211b;--muted:#5d6b62;--line:#d9dfd9;--accent:#0f6b4f;--accent-ink:#fff;--bad:#c4161c;--bad-bg:#fde8e8;--ok:#0f6b4f;--ok-bg:#e3f4ec;--warn:#9a5b00;--warn-bg:#fff1d6;
-box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{--bg:#f3f5f2;--surface:#fff;--ink:#16211b;--muted:#5d6b62;--line:#d9dfd9;--accent:#0f6b4f;--accent-ink:#fff;--bad:#c4161c;--bad-bg:#fde8e8;--ok:#0f6b4f;--ok-bg:#e3f4ec;--warn:#9a5b00;--warn-bg:#fff1d6}
 @media (prefers-color-scheme:dark){:root{--bg:#101613;--surface:#19221d;--ink:#e8efe9;--muted:#93a399;--line:#2b3730;--accent:#4cc79a;--accent-ink:#06261b;--bad:#ff6b6b;--bad-bg:#3a1517;--ok:#4cc79a;--ok-bg:#12301f;--warn:#ffc15e;--warn-bg:#3a2c0e}}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main{max-width:520px;margin:0 auto;padding:16px}
 h1{font-size:22px;margin:4px 0 12px}
 h2{font-size:16px;margin:0 0 8px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
-#camwrap{position:relative;border-radius:10px;overflow:hidden;background:#000}
-#cam{width:100%;display:block;max-height:60vh;object-fit:cover}
-#guide{position:absolute;left:4%;right:4%;top:50%;height:34%;transform:translateY(-50%);border:3px solid #4cc79a;border-radius:10px;pointer-events:none}
 .hide{display:none!important}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 button{font:inherit;font-weight:600;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:12px 14px;min-height:46px;cursor:pointer}
 button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);flex:1}
+button:disabled{opacity:.55;cursor:wait}
 button.sugg{display:block;width:100%;text-align:left;margin-bottom:8px;border:2px solid var(--warn);background:var(--warn-bg);color:var(--ink)}
 label{display:block;font-size:14px;color:var(--muted);margin:10px 0 4px}
 input,textarea{width:100%;font:inherit;padding:12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
@@ -63,8 +61,6 @@ summary{font-weight:600;cursor:pointer;padding:8px 0}
   <div id="err" class="msg" role="alert"></div>
   <label for="barcode">Barcode not read? Type the code (or last digits)</label>
   <input id="barcode" autocomplete="off" autocapitalize="characters" placeholder="SPK0008 or just 178">
-  <button id="start" class="hide"></button><button id="stop" class="hide"></button>
-  <div id="camwrap" class="hide"><video id="cam" playsinline muted autoplay></video><div id="guide"></div></div>
   <div class="meta" id="src" style="margin-top:8px"></div>
 </section>
 
@@ -78,6 +74,12 @@ summary{font-weight:600;cursor:pointer;padding:8px 0}
   <div class="meta" id="ocrmsg" style="margin:0 0 8px">The label text is read automatically from your photo. The first time it downloads the text reader and can take up to a minute.</div>
   <div id="banner"></div>
   <div class="row"><button id="ocrBtn">Read label again</button><button id="ocrOther">Other photo</button></div>
+
+  <div class="row">
+    <button id="saveMistakeBtn" class="primary" type="button">Save mistake photo &amp; report</button>
+  </div>
+  <div class="meta" id="saveStatus" aria-live="polite"></div>
+
   <input type="file" id="labelFile" accept="image/*" class="hide">
   <details>
     <summary>Fix a wrong reading</summary>
@@ -106,6 +108,7 @@ summary{font-weight:600;cursor:pointer;padding:8px 0}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+
 <script>
 /*READER_START*/
 var P128=["212222","222122","222221","121223","121322","131222","122213","122312","132212","221213","221312","231212","112232","122132","122231","113222","123122","123221","223211","221132","221231","213212","223112","312131","311222","321122","321221","312212","322112","322211","212123","212321","232121","111323","131123","131321","112313","132113","132311","211313","231113","231311","112133","112331","132131","113123","113321","133121","313121","211331","231131","213113","213311","213131","311123","311321","331121","312113","312311","332111","314111","221411","431111","111224","111422","121124","121421","141122","141221","112214","112412","122114","122411","142112","142211","241211","221114","413111","241112","134111","111242","121142","121241","114212","124112","124211","411212","421112","421211","212141","214121","412121","111143","111341","131141","114113","114311","411113","411311","113141","114131","311141","411131","211412","211214","211232","2331112"];
@@ -213,7 +216,6 @@ function sampleLine(gray,w,h,x0,y0,dx,dy,len){
   }
   return line;
 }
-/* o: {angles, votes, isKnown, deadline, spacing} */
 function decode128(gray,w,h,o){
   var votes=o.votes||{},sp=o.spacing||6,cnt=0;
   for(var ai=0;ai<o.angles.length;ai++){
@@ -236,15 +238,23 @@ function decode128(gray,w,h,o){
 }
 /*READER_END*/
 </script>
+
 <script>
 (function(){
+
   var SHEET_URL='https://docs.google.com/spreadsheets/d/e/2PACX-1vRAB2na89aEPAViic_va0Te6ravW9Kb4wfWT5Md3cVtH25qCvHhubJFzreTEKTkE9X_l236MNn2nAF9/pub?gid=0&single=true&output=csv';
+  // Google Apps Script Web App URL
+  var REPORT_WEB_APP_URL='https://script.google.com/macros/s/AKfycbz9aErqWCM8Y3emofQ6OrlXKGKQgwuhyXBNeZ0FYl1iIZ4uMkxpeCAT0Xp37DpJeFeH/exec';
+  // Shared secret: put the SAME value in your Apps Script and reject requests that do not match.
+  var REPORT_TOKEN='CHANGE_THIS_SECRET';
 
   var $=function(id){return document.getElementById(id)};
   var DEFAULT="Barcode,Sku Name,Shelf Life(months),MRP\n";
   var M=null,sheetMaster={};
   var FIELDS=['name','wt','mrp','pg','batch','mfd','exp'];
+  var REQUIRED=['name','wt','mrp','mfd','exp'];
   var UNIT_RX='kgs?|kilos?|gms?|grams?|g|ml|ltrs?|litres?|liters?|l';
+  var lastPhoto=null,photoId=0;
 
   function parseWt(s){
     s=String(s==null?'':s).toLowerCase().replace(/\s/g,'');
@@ -256,35 +266,52 @@ function decode128(gray,w,h,o){
     if(u==='ml')return{v:v,u:'ml'};
     return{v:Math.round(v*1000*1000)/1000,u:'ml'};
   }
+
   function wtFromName(n){
     var r=new RegExp('(\\d+(?:\\.\\d+)?)\\s*('+UNIT_RX+')\\b','ig'),m,last=null;
     while((m=r.exec(n))!==null)last=m;
     return last?parseWt(last[1]+last[2]):null;
   }
+
   function showW(w){
     if(w.u==='g')return w.v>=1000&&w.v%1000===0?(w.v/1000)+' kg':w.v+' g';
     return w.v>=1000&&w.v%1000===0?(w.v/1000)+' L':w.v+' ml';
   }
-  function stripW(s){return String(s).replace(new RegExp('[-–]?\\s*\\d+(?:\\.\\d+)?\\s*(?:'+UNIT_RX+'|n|rs)\\b','ig'),'')}
+
+  function stripW(s){
+    return String(s).replace(new RegExp('[-–]?\\s*\\d+(?:\\.\\d+)?\\s*(?:'+UNIT_RX+'|n|rs)\\b','ig'),'');
+  }
 
   function csvRows(text){
     var rows=[],row=[],cur='',q=false,i,c;
     for(i=0;i<text.length;i++){
       c=text[i];
-      if(q){if(c==='"'){if(text[i+1]==='"'){cur+='"';i++}else q=false}else cur+=c}
+      if(q){
+        if(c==='"'){
+          if(text[i+1]==='"'){cur+='"';i++}
+          else q=false;
+        }else cur+=c;
+      }
       else if(c==='"')q=true;
       else if(c===','){row.push(cur);cur=''}
-      else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(cur);rows.push(row);row=[];cur=''}
+      else if(c==='\n'||c==='\r'){
+        if(c==='\r'&&text[i+1]==='\n')i++;
+        row.push(cur);rows.push(row);row=[];cur='';
+      }
       else cur+=c;
     }
     if(cur!==''||row.length){row.push(cur);rows.push(row)}
     return rows;
   }
+
   function buildMaster(text){
     var rows=csvRows(text),m={};
     if(!rows.length)return m;
     var h=rows[0].map(function(s){return s.trim().toLowerCase()});
-    function find(rx){for(var i=0;i<h.length;i++)if(rx.test(h[i]))return i;return -1}
+    function find(rx){
+      for(var i=0;i<h.length;i++)if(rx.test(h[i]))return i;
+      return -1;
+    }
     var skuI=find(/barcode|^sku$|^code/),nameI=find(/name/),mrpI=find(/^mrp/),shI=find(/shelf/);
     var months=shI<0||!/day/.test(h[shI]);
     if(skuI<0||nameI<0){skuI=0;nameI=1;shI=2;mrpI=3;months=true}
@@ -299,67 +326,121 @@ function decode128(gray,w,h,o){
     }
     return m;
   }
+
   function currentMaster(){
     var all={},k,man=buildMaster($('master').value);
     for(k in sheetMaster)all[k]=sheetMaster[k];
     for(k in man)all[k]=man[k];
     return all;
   }
+
   function isKnown(t){return !!currentMaster()[String(t).toUpperCase()]}
 
-  var saved=null;try{saved=localStorage.getItem('bc_extra6')}catch(e){}
+  var saved=null;
+  try{saved=localStorage.getItem('bc_extra6')}catch(e){}
   $('master').value=saved!==null?saved:DEFAULT;
-  try{var cache=localStorage.getItem('bc_sheet5');if(cache)sheetMaster=buildMaster(cache)}catch(e){}
+
+  try{
+    var cache=localStorage.getItem('bc_sheet5');
+    if(cache)sheetMaster=buildMaster(cache);
+  }catch(e){}
+
   function srcNote(){
     var n=Object.keys(sheetMaster).length;
     $('src').textContent=n?('List from Google Sheet: '+n+' SKUs.'):'Google Sheet list not loaded yet. Check your internet.';
   }
+
   function loadSheet(){
     fetch(SHEET_URL,{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){
       var m=buildMaster(t);
-      if(Object.keys(m).length){sheetMaster=m;try{localStorage.setItem('bc_sheet5',t)}catch(e){}}
+      if(Object.keys(m).length){
+        sheetMaster=m;
+        try{localStorage.setItem('bc_sheet5',t)}catch(e){}
+      }
       srcNote();lookup();
     }).catch(function(){srcNote()});
   }
+
   srcNote();loadSheet();
 
   $('saveMaster').onclick=function(){
     try{localStorage.setItem('bc_extra6',$('master').value)}catch(e){}
-    $('mnote').textContent='Saved.';lookup();
+    $('mnote').textContent='Saved.';
+    lookup();
   };
 
   function norm(s){return String(s).toLowerCase().replace(/[^a-z0-9]/g,'')}
-  function num(id){var v=$('f_'+id).value.trim();var n=parseFloat(v);return v===''||isNaN(n)?null:n}
-  function dt(id){var v=$('f_'+id).value;return v?new Date(v+'T00:00:00'):null}
+  function num(id){
+    var v=$('f_'+id).value.trim().replace(',','.');
+    var n=parseFloat(v);
+    return v===''||isNaN(n)?null:n;
+  }
+  function dt(id){
+    var v=$('f_'+id).value;
+    return v?new Date(v+'T00:00:00'):null;
+  }
   function dd(a,b){return Math.round((b-a)/86400000)}
   function fmt(d){return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}
-  function addMonths(d,n){var r=new Date(d),day=r.getDate();r.setMonth(r.getMonth()+n);if(r.getDate()!==day)r.setDate(0);return r}
+  function addMonths(d,n){
+    var r=new Date(d),day=r.getDate();
+    r.setMonth(r.getMonth()+n);
+    if(r.getDate()!==day)r.setDate(0);
+    return r;
+  }
+
+  // Name match: equal after removing weight, or one contains the other and they are similar in length.
+  function nameMatches(a,b){
+    var x=norm(stripW(a)),y=norm(stripW(b));
+    if(!x||!y)return false;
+    if(x===y)return true;
+    var s=x.length<y.length?x:y,l=x.length<y.length?y:x;
+    return s.length>=6&&s.length/l.length>=0.6&&l.indexOf(s)>-1;
+  }
+
   var ST={};
-  function set(id,state,msg){ST[id]={s:state,m:msg||''};$('w_'+id).className='fld '+state;$('m_'+id).textContent=msg||''}
+
+  function set(id,state,msg){
+    ST[id]={s:state,m:msg||''};
+    $('w_'+id).className='fld '+state;
+    $('m_'+id).textContent=msg||'';
+  }
 
   function expRow(cls,label,val){
     var d=document.createElement('div');d.className='chk '+cls;
     var a=document.createElement('span');a.textContent=label;
     var b=document.createElement('span');b.textContent=val;
-    d.appendChild(a);d.appendChild(b);return d;
+    d.appendChild(a);d.appendChild(b);
+    return d;
   }
 
   function lookup(){
     var code=$('barcode').value.trim().toUpperCase();
     $('expected').innerHTML='';
-    if(!code){M=null;$('expCard').classList.add('hide');$('printCard').classList.add('hide');return}
+    if(!code){
+      M=null;
+      $('expCard').classList.add('hide');
+      $('printCard').classList.add('hide');
+      return;
+    }
+
     var all=currentMaster();
     M=all[code]||null;
     $('expCard').classList.remove('hide');
+
     if(!M){
       $('printCard').classList.add('hide');
       var list=code.length>=2?Object.keys(all).filter(function(k){return k.indexOf(code)>-1}).slice(0,8):[];
       if(list.length){
         $('expected').appendChild(expRow('warn','Not found','Did you mean:'));
         list.forEach(function(k){
-          var b=document.createElement('button');b.className='sugg';
+          var b=document.createElement('button');
+          b.className='sugg';
           b.textContent=k+'  -  '+all[k].name;
-          b.onclick=function(){$('barcode').value=k;lookup();$('expCard').scrollIntoView({behavior:'smooth',block:'start'})};
+          b.onclick=function(){
+            $('barcode').value=k;
+            lookup();
+            $('expCard').scrollIntoView({behavior:'smooth',block:'start'});
+          };
           $('expected').appendChild(b);
         });
       }else{
@@ -367,6 +448,7 @@ function decode128(gray,w,h,o){
       }
       return;
     }
+
     var E=$('expected');
     E.appendChild(expRow('ok','Barcode',M.sku));
     E.appendChild(expRow('ok','Product',M.name));
@@ -380,14 +462,16 @@ function decode128(gray,w,h,o){
 
   function validate(){
     if(!M)return;
+
     var bad=0,filled=0,unv=[];
     var name=$('f_name').value.trim(),batch=$('f_batch').value.trim();
     var wtRaw=$('f_wt').value.trim(),wt=parseWt(wtRaw),mrp=num('mrp'),pg=num('pg'),mfd=dt('mfd'),exp=dt('exp');
+
     function tally(s){if(s!=='')filled++;if(s==='bad')bad++}
     var s;
 
     if(!name){s='';set('name','')}
-    else if(norm(stripW(name))===norm(stripW(M.name))||norm(stripW(name)).indexOf(norm(stripW(M.name)))>-1||norm(stripW(M.name)).indexOf(norm(stripW(name)))>-1){s='ok';set('name','ok','Correct')}
+    else if(nameMatches(name,M.name)){s='ok';set('name','ok','Correct')}
     else{s='bad';set('name','bad','Wrong. Should be: '+M.name)}
     tally(s);
 
@@ -446,13 +530,23 @@ function decode128(gray,w,h,o){
     var FN={name:'Product name',wt:'Weight',mrp:'MRP',pg:'Price per gram',mfd:'MFD',exp:'EXP',batch:'Batch'};
     var V=$('banner');V.innerHTML='';
     var vb=document.createElement('div');
+
+    // Green only when every required field is filled AND confirmed correct.
+    var notConfirmed=REQUIRED.filter(function(f){return !ST[f]||ST[f].s!=='ok'});
+
     if(bad){vb.className='banner bad';vb.style.fontSize='22px';vb.textContent='PRINT IS WRONG';}
     else if(filled===0){vb.className='banner neutral';vb.textContent='Take a photo of the label to see if the print is right.';}
-    else if(filled<4){vb.className='banner neutral';vb.textContent='Only '+filled+' field(s) read, no mistakes so far. Fix or add the rest below, or take a clearer photo.';}
+    else if(notConfirmed.length){
+      vb.className='banner neutral';
+      vb.textContent='No mistakes found so far, but not confirmed yet: '+notConfirmed.map(function(f){return FN[f]}).join(', ')+'. Fix or add them below, or take a clearer photo.';
+    }
     else{vb.className='banner good';vb.style.fontSize='22px';vb.textContent='PRINT IS CORRECT';}
+
     V.appendChild(vb);
+
     var wtv=$('f_wt').value.trim(),w2=parseWt(wtv),mf2=dt('mfd'),ex2=dt('exp');
     var LV={name:name,wt:w2?showW(w2):wtv,mrp:$('f_mrp').value.trim()?'₹'+$('f_mrp').value.trim():'',pg:$('f_pg').value.trim()?'₹'+$('f_pg').value.trim():'',mfd:mf2?fmt(mf2):'',exp:ex2?fmt(ex2):'',batch:batch};
+
     ['name','wt','mrp','pg','mfd','exp','batch'].forEach(function(f){
       var st=ST[f]||{s:'',m:''};
       if(!LV[f])return;
@@ -461,22 +555,56 @@ function decode128(gray,w,h,o){
       var a=document.createElement('span');a.textContent=FN[f];
       var c=document.createElement('span');c.textContent=LV[f];
       r.appendChild(a);r.appendChild(c);
-      if(st.s==='bad'||st.s==='warn'){var x=document.createElement('div');x.style.flexBasis='100%';x.style.fontSize='14px';x.style.fontWeight='600';x.textContent=st.m.replace(/^Wrong\.\s*/,'');r.appendChild(x)}
+      if(st.s==='bad'||st.s==='warn'){
+        var x=document.createElement('div');
+        x.style.flexBasis='100%';
+        x.style.fontSize='14px';
+        x.style.fontWeight='600';
+        x.textContent=st.m.replace(/^Wrong\.\s*/,'');
+        r.appendChild(x);
+      }
       V.appendChild(r);
     });
-    if(unv.length){var n2=document.createElement('div');n2.className='meta';n2.textContent='Not checked (missing in the sheet): '+unv.join(', ')+'.';V.appendChild(n2)}
+
+    if(unv.length){
+      var n2=document.createElement('div');
+      n2.className='meta';
+      n2.textContent='Not checked (missing in the sheet): '+unv.join(', ')+'.';
+      V.appendChild(n2);
+    }
   }
 
   $('barcode').addEventListener('input',lookup);
-  FIELDS.forEach(function(f){$('f_'+f).addEventListener('input',validate);$('f_'+f).addEventListener('change',validate)});
-  $('reset').onclick=function(){
+  FIELDS.forEach(function(f){
+    $('f_'+f).addEventListener('input',validate);
+    $('f_'+f).addEventListener('change',validate);
+  });
+
+  function clearFields(){
     FIELDS.forEach(function(f){$('f_'+f).value='';set(f,'')});
-    $('barcode').value='';lookup();$('barcode').focus();
+    $('saveStatus').textContent='';
+  }
+
+  $('reset').onclick=function(){
+    photoId++;
+    clearFields();
+    $('barcode').value='';
+    $('err').textContent='';
+    lastPhoto=null;
+    lookup();
+    $('barcode').focus();
   };
 
-  function got(text){$('err').textContent='';$('barcode').value=text.trim();if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){};lookup();$('expCard').scrollIntoView({behavior:'smooth',block:'start'})}
+  function got(text){
+    $('err').textContent='';
+    $('barcode').value=text.trim();
+    if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){}
+    lookup();
+    $('expCard').scrollIntoView({behavior:'smooth',block:'start'});
+  }
 
   // ---------- image helpers ----------
+
   function toGray(src,sw,sh,maxDim){
     var sc=Math.min(1,maxDim/Math.max(sw,sh));
     var w=Math.max(1,Math.round(sw*sc)),h=Math.max(1,Math.round(sh*sc));
@@ -488,62 +616,21 @@ function decode128(gray,w,h,o){
     return{g:g,w:w,h:h};
   }
 
-  // ---------- live camera (own reader) ----------
-  var lastPhoto=null;
-  var stream=null,loopOn=false,liveVotes={},frames=0,detector=null,busy=false;
-  var LIVE_ANGLES=[0,4,-4,8,-8,90];
-  function stopLive(){
-    loopOn=false;
-    if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}
-    $('cam').srcObject=null;
-    $('camwrap').classList.add('hide');$('stop').classList.add('hide');$('start').classList.remove('hide');
-  }
-  function tick(){
-    if(!loopOn)return;
-    var v=$('cam');
-    if(!v.videoWidth||busy){setTimeout(tick,150);return}
-    busy=true;
-    var done=function(code){
-      busy=false;
-      if(code){stopLive();lastPhoto=null;got(code);return}
-      if(++frames%30===0)liveVotes={};
-      setTimeout(tick,80);
-    };
-    if(detector){
-      detector.detect(v).then(function(r){
-        if(r&&r.length&&r[0].rawValue)done(r[0].rawValue);else ownDecode(v,done);
-      }).catch(function(){ownDecode(v,done)});
-    }else ownDecode(v,done);
-  }
-  function ownDecode(v,cb){
-    var im=toGray(v,v.videoWidth,v.videoHeight,1280);
-    var code=null;
-    try{code=decode128(im.g,im.w,im.h,{angles:LIVE_ANGLES,votes:liveVotes,isKnown:isKnown,deadline:Date.now()+700,spacing:8})}catch(e){}
-    cb(code);
-  }
-  $('start').onclick=function(){
-    $('err').textContent='';
-    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('err').textContent='This browser cannot use the camera here. Use Safari or Chrome, or Check a pack photo.';return}
-    try{if('BarcodeDetector' in window)detector=new BarcodeDetector({formats:['code_128','ean_13','ean_8','upc_a','upc_e','code_39','qr_code']})}catch(e){detector=null}
-    navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})
-    .then(function(s){
-      stream=s;var v=$('cam');v.srcObject=s;v.muted=true;v.setAttribute('playsinline','');
-      $('camwrap').classList.remove('hide');$('start').classList.add('hide');$('stop').classList.remove('hide');
-      return v.play();
-    }).then(function(){loopOn=true;liveVotes={};frames=0;busy=false;tick()})
-    .catch(function(){stopLive();$('err').textContent='Camera could not start. Allow camera access in Settings, or use Check a pack photo, or type the code.'});
-  };
-  $('stop').onclick=stopLive;
-
-  // ---------- photo ----------
-  var PHOTO_ANGLES=[0,3,-3,6,-6,10,-10,14,-14,20,-20,28,-28,90,87,93,84,-84,80,100];
   function loadImg(file){
     return new Promise(function(res,rej){
       var url=URL.createObjectURL(file),im=new Image();
-      im.onload=function(){res(im)};im.onerror=function(){rej(new Error('img'))};im.src=url;
+      im.onload=function(){URL.revokeObjectURL(url);res(im)};
+      im.onerror=function(){URL.revokeObjectURL(url);rej(new Error('img'))};
+      im.src=url;
     });
   }
+
+  // ---------- photo reading ----------
+
+  var PHOTO_ANGLES=[0,3,-3,6,-6,10,-10,14,-14,20,-20,28,-28,90,87,93,84,-84,80,100];
+
   function later(fn){return new Promise(function(res){setTimeout(function(){res(fn())},30)})}
+
   function readPhoto(file){
     return loadImg(file).then(function(im){
       var sw=im.naturalWidth,sh=im.naturalHeight,sizes=[1600,2200,1100],i=0;
@@ -559,9 +646,12 @@ function decode128(gray,w,h,o){
       return next();
     });
   }
+
   function fallbackReader(file){
     if(typeof Html5Qrcode==='undefined')return Promise.resolve(null);
-    var tmp=document.createElement('div');tmp.id='tmpreader';tmp.className='hide';document.body.appendChild(tmp);
+    var tmp=document.createElement('div');
+    tmp.id='tmpreader';tmp.className='hide';
+    document.body.appendChild(tmp);
     var sc=new Html5Qrcode('tmpreader',{verbose:false});
     return sc.scanFileV2(file,false).then(function(r){return r.decodedText}).catch(function(){return null}).then(function(t){
       try{sc.clear()}catch(e){}
@@ -569,90 +659,266 @@ function decode128(gray,w,h,o){
       return t;
     });
   }
+
   $('photoBtn').onclick=function(){$('photo').click()};
+  $('galleryBtn').onclick=function(){$('photoG').click()};
+
   var onPhoto=function(e){
-    var f=e.target.files&&e.target.files[0];e.target.value='';
+    var f=e.target.files&&e.target.files[0];
+    e.target.value='';
     if(!f)return;
-    stopLive();
-    $('err').style.color='var(--muted)';$('err').textContent='Reading the barcode from the photo... up to 10 seconds.';
+
+    var my=++photoId;
+    // Start clean so an old SKU or old fields can never be paired with this new photo.
+    clearFields();
+    $('barcode').value='';
+    lookup();
     lastPhoto=f;
+
+    $('err').style.color='var(--muted)';
+    $('err').textContent='Reading the barcode from the photo... up to 10 seconds.';
+
     readPhoto(f).then(function(code){return code||fallbackReader(f)}).then(function(code){
+      if(my!==photoId)return;
       $('err').style.color='';
-      if(code){$('err').textContent='';got(code);if(M)runOcr(f)}
-      else $('err').textContent='Could not read the barcode in that photo. Take another photo a little closer, or type the code below.';
+      if(code){
+        $('err').textContent='';
+        got(code);
+        if(M)runOcr(f,my);
+      }else{
+        $('err').textContent='Could not read the barcode in that photo. Take another photo a little closer, or type the code below.';
+      }
     }).catch(function(){
+      if(my!==photoId)return;
+      $('err').style.color='';
       $('err').textContent='Could not read that photo. Type the last digits of the printed code instead.';
     });
   };
-  $('photo').onchange=onPhoto;$('photoG').onchange=onPhoto;
-  $('galleryBtn').onclick=function(){$('photoG').click()};
 
-  // ---------- read printed label (OCR) ----------
-  function isoDate(d,m,y){d=+d;m=+m;y=+y;if(y<100)y+=2000;if(d<1||d>31||m<1||m>12)return '';return y+'-'+(m<10?'0':'')+m+'-'+(d<10?'0':'')+d}
+  $('photo').onchange=onPhoto;
+  $('photoG').onchange=onPhoto;
+
+  // ---------- OCR ----------
+
+  // Returns '' for impossible dates such as 31/02.
+  function isoDate(d,m,y){
+    d=+d;m=+m;y=+y;
+    if(y<100)y+=2000;
+    if(d<1||d>31||m<1||m>12)return '';
+    var t=new Date(y,m-1,d);
+    if(t.getFullYear()!==y||t.getMonth()!==m-1||t.getDate()!==d)return '';
+    return y+'-'+(m<10?'0':'')+m+'-'+(d<10?'0':'')+d;
+  }
+
   function parseLabel(text){
     var o={name:'',wt:'',mrp:'',pg:'',mfd:'',exp:'',batch:''},m;
     var lines=text.split(/\r?\n/).map(function(s){return s.trim()}).filter(Boolean);
-    m=text.match(/[MW]RP\D{0,12}?(\d{1,5}(?:[.,]\d{1,2})?)/i);if(m)o.mrp=m[1].replace(',','.');
-    m=text.match(/(\d?\.\d{2,4})\s*per\s*g/i);if(m)o.pg=m[1];
+
+    // MRP: number on the same line as the MRP word.
+    m=text.match(/[MW]RP[^\d\n]{0,15}(\d{1,5}(?:[.,]\d{1,2})?)/i);
+    if(m)o.mrp=m[1].replace(',','.');
+
+    // Price per gram: OCR often reads "g" as "9".
+    m=text.match(/(\d{0,2}[.,]\d{1,4})\s*(?:\/|per)\s*[g9]\b/i);
+    if(m)o.pg=m[1].replace(',','.');
+
     var re=/(\d{2})\s*[\/!|.\-:]\s*(\d{2})\s*[\/!|.\-:]\s*(\d{2,4})/g,pm;
     while((pm=re.exec(text))!==null){
-      var iso=isoDate(pm[1],pm[2],pm[3]);if(!iso)continue;
+      var iso=isoDate(pm[1],pm[2],pm[3]);
+      if(!iso)continue;
       var ctx=text.slice(Math.max(0,pm.index-8),pm.index);
       if(/x\s*p/i.test(ctx)){if(!o.exp)o.exp=iso}
       else if(!o.mfd)o.mfd=iso;
       else if(!o.exp)o.exp=iso;
     }
-    m=text.match(/Batch\s*n\w\W{0,5}([A-Z0-9]{3,}-?[A-Z0-9\-]{3,})/i);if(m)o.batch=m[1].toUpperCase();
+
+    m=text.match(/Batch\s*n\w\W{0,5}([A-Z0-9]{3,}-?[A-Z0-9\-]{3,})/i);
+    if(m)o.batch=m[1].toUpperCase();
+
     var mi=-1,i;
     for(i=0;i<lines.length;i++){if(/[MW]RP/i.test(lines[i])){mi=i;break}}
+
     if(mi>0){
       var wr=/(\d+(?:\.\d+)?)\s*(kg|k|gms?|g|ml|l)(?![a-z])/i,pl=-1;
       for(i=mi-1;i>=Math.max(0,mi-3);i--){if(wr.test(lines[i])){pl=i;break}}
       if(pl<0)pl=mi-1;
       var line=lines[pl],wm=line.match(wr);
-      if(wm){var u=wm[2].toLowerCase();o.wt=wm[1]+(u==='k'?'kg':u)}
+      if(wm){
+        var u=wm[2].toLowerCase();
+        o.wt=wm[1]+(u==='k'?'kg':u);
+      }
       var nm=(wm?line.slice(0,wm.index):line).replace(/[-–\s]+$/,'').trim();
       var brand=pl>0?lines[pl-1]:'';
       if(/^[A-Za-z]{2,12}$/.test(brand))nm=brand+' '+nm;
       o.name=nm.replace(/\s+/g,' ');
     }
+
     return o;
   }
+
   function grayContrast(canvas){
     var x=canvas.getContext('2d'),d=x.getImageData(0,0,canvas.width,canvas.height),p=d.data,hist=new Uint32Array(256),i,n=p.length/4;
-    for(i=0;i<p.length;i+=4){var g=(p[i]*77+p[i+1]*150+p[i+2]*29)>>8;p[i]=g;hist[g]++}
+    for(i=0;i<p.length;i+=4){
+      var g=(p[i]*77+p[i+1]*150+p[i+2]*29)>>8;
+      p[i]=g;hist[g]++;
+    }
     var lo=0,hi=255,s=0;
     for(i=0;i<256;i++){s+=hist[i];if(s>n*0.02){lo=i;break}}
-    s=0;for(i=255;i>=0;i--){s+=hist[i];if(s>n*0.02){hi=i;break}}
+    s=0;
+    for(i=255;i>=0;i--){s+=hist[i];if(s>n*0.02){hi=i;break}}
     var span=Math.max(1,hi-lo);
-    for(i=0;i<p.length;i+=4){var v=Math.max(0,Math.min(255,Math.round((p[i]-lo)*255/span)));p[i]=p[i+1]=p[i+2]=v}
+    for(i=0;i<p.length;i+=4){
+      var v=Math.max(0,Math.min(255,Math.round((p[i]-lo)*255/span)));
+      p[i]=p[i+1]=p[i+2]=v;
+    }
     x.putImageData(d,0,0);
   }
-  function runOcr(file){
+
+  function runOcr(file,id){
     var msg=$('ocrmsg');
-    if(typeof Tesseract==='undefined'){msg.textContent='The text reader did not load. Check your internet and reload the page.';return}
+    if(id===undefined)id=++photoId;
+    function stale(){return id!==photoId}
+
+    if(typeof Tesseract==='undefined'){
+      msg.textContent='The text reader did not load. Check your internet and reload the page.';
+      return;
+    }
+
+    // Clear old values first so a failed read can never leave old data to be reported.
+    clearFields();
+    validate();
     msg.textContent='Preparing photo...';
+
     loadImg(file).then(function(im){
       var sc=2000/Math.max(im.naturalWidth,im.naturalHeight);
-      var c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*sc);c.height=Math.round(im.naturalHeight*sc);
+      var c=document.createElement('canvas');
+      c.width=Math.round(im.naturalWidth*sc);
+      c.height=Math.round(im.naturalHeight*sc);
       c.getContext('2d').drawImage(im,0,0,c.width,c.height);
       grayContrast(c);
+
       msg.textContent='Reading label... 0%';
-      return Tesseract.createWorker('eng',1,{logger:function(l){if(l.status==='recognizing text')msg.textContent='Reading label... '+Math.round(l.progress*100)+'%';else if(l.status)msg.textContent='Loading text reader... ('+l.status+')'}}).then(function(w){
-        return w.setParameters({tessedit_pageseg_mode:'6'}).then(function(){return w.recognize(c)}).then(function(r){return w.terminate().then(function(){return r.data.text})});
+
+      return Tesseract.createWorker('eng',1,{
+        logger:function(l){
+          if(stale())return;
+          if(l.status==='recognizing text')msg.textContent='Reading label... '+Math.round(l.progress*100)+'%';
+          else if(l.status)msg.textContent='Loading text reader... ('+l.status+')';
+        }
+      }).then(function(w){
+        return w.setParameters({tessedit_pageseg_mode:'6'}).then(function(){
+          return w.recognize(c);
+        }).then(function(r){
+          return w.terminate().then(function(){return r.data.text});
+        });
       });
     }).then(function(text){
+      if(stale())return;
       var o=parseLabel(text),n=0;
       var map={name:o.name,wt:o.wt,mrp:o.mrp,pg:o.pg,batch:o.batch,mfd:o.mfd,exp:o.exp};
-      FIELDS.forEach(function(f){$('f_'+f).value=map[f]||'';if(map[f])n++});
+
+      FIELDS.forEach(function(f){
+        $('f_'+f).value=map[f]||'';
+        if(map[f])n++;
+      });
+
       validate();
       msg.textContent=n?('Read '+n+' of 7 fields from the photo. Wrong or missing ones can be fixed below.'):'Could not read the label text. Try a closer, sharper photo with good light.';
       $('banner').scrollIntoView({behavior:'smooth',block:'start'});
-    }).catch(function(){msg.textContent='Could not read that photo. Try again with a sharper photo.'});
+    }).catch(function(){
+      if(stale())return;
+      msg.textContent='Could not read that photo. Try again with a sharper photo.';
+    });
   }
-  $('ocrBtn').onclick=function(){if(lastPhoto)runOcr(lastPhoto);else $('labelFile').click()};
+
+  $('ocrBtn').onclick=function(){
+    if(lastPhoto)runOcr(lastPhoto);
+    else $('labelFile').click();
+  };
+
   $('ocrOther').onclick=function(){$('labelFile').click()};
-  $('labelFile').onchange=function(e){var f=e.target.files&&e.target.files[0];e.target.value='';if(f){lastPhoto=f;runOcr(f)}};
+
+  $('labelFile').onchange=function(e){
+    var f=e.target.files&&e.target.files[0];
+    e.target.value='';
+    if(f){
+      lastPhoto=f;
+      runOcr(f);
+    }
+  };
+
+  // ---------- GOOGLE DRIVE AND GOOGLE SHEET REPORT ----------
+
+  function currentMistakeFields(){
+    var fields=[['Product name','name'],['Weight','wt'],['MRP','mrp'],['Price per gram','pg'],['Batch','batch'],['MFD','mfd'],['EXP','exp']];
+    return fields.filter(function(item){
+      return ST[item[1]]&&ST[item[1]].s==='bad';
+    }).map(function(item){
+      return item[0]+': '+(ST[item[1]].m||'Mismatch');
+    });
+  }
+
+  function expectedDetailsText(){
+    if(!M)return '';
+    return [
+      'Barcode: '+(M.sku||''),
+      'Product: '+(M.name||''),
+      'Weight: '+(M.wt?showW(M.wt):'Not available'),
+      'MRP: '+(M.mrp?'Rs '+M.mrp:'Not available'),
+      'Shelf life: '+(M.shelf?M.shelf+(M.months?' months':' days'):'Not available')
+    ].join('\n');
+  }
+
+  // Shrinks the photo to max 1600px JPEG so the upload stays small enough for Apps Script.
+  function photoToBase64(file){
+    return loadImg(file).then(function(im){
+      var sc=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight));
+      var c=document.createElement('canvas');
+      c.width=Math.max(1,Math.round(im.naturalWidth*sc));
+      c.height=Math.max(1,Math.round(im.naturalHeight*sc));
+      c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+      var url=c.toDataURL('image/jpeg',0.8);
+      return url.substring(url.indexOf(',')+1);
+    });
+  }
+
+  $('saveMistakeBtn').onclick=function(){
+    var btn=this,status=$('saveStatus'),mistakes=currentMistakeFields();
+
+    if(!lastPhoto){status.textContent='Please take or select a label photo first.';return}
+    if(!M){status.textContent='Barcode not found in Google Sheet.';return}
+    if(!mistakes.length){status.textContent='No confirmed wrong fields found. Please check the label.';return}
+
+    btn.disabled=true;
+    status.textContent='Uploading photo and saving report...';
+
+    photoToBase64(lastPhoto).then(function(base64){
+      var payload={
+        token:REPORT_TOKEN,
+        fileName:'LabelMistake_'+(M.sku||'Unknown')+'_'+Date.now()+'.jpg',
+        mimeType:'image/jpeg',
+        imageBase64:base64,
+        barcode:M.sku||$('barcode').value.trim(),
+        skuName:M.name||'',
+        result:'PRINT IS WRONG',
+        mistakes:mistakes,
+        expectedDetails:expectedDetailsText()
+      };
+      return fetch(REPORT_WEB_APP_URL,{
+        method:'POST',
+        mode:'no-cors',
+        headers:{'Content-Type':'text/plain;charset=utf-8'},
+        body:JSON.stringify(payload)
+      });
+    }).then(function(){
+      status.textContent='Request sent. The app cannot confirm it saved, so check the Google Sheet and Drive folder.';
+    }).catch(function(err){
+      status.textContent='Upload failed: '+(err&&err.message?err.message:err);
+    }).then(function(){
+      btn.disabled=false;
+    });
+  };
+
 })();
 </script>
 </body>
