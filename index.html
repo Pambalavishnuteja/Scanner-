@@ -5,31 +5,49 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Label Print Check</title>
 <style>
-body{font:16px system-ui,sans-serif;max-width:520px;margin:auto;padding:16px}
-input,button{font:inherit;padding:12px;margin:4px 0;width:100%;box-sizing:border-box}
-.ok{color:#0a7a4f}.bad{color:#c4161c;font-weight:700}
-#result{font-size:22px;font-weight:700}
+:root{--bg:#f3f5f2;--card:#fff;--ink:#16211b;--line:#d9dfd9;--acc:#0f6b4f;--on:#fff;--bad:#c4161c;--badbg:#fde8e8;--ok:#0f6b4f;--okbg:#e3f4ec;--warn:#9a5b00;--warnbg:#fff1d6}
+@media(prefers-color-scheme:dark){:root{--bg:#101613;--card:#19221d;--ink:#e8efe9;--line:#2b3730;--acc:#4cc79a;--on:#06261b;--bad:#ff6b6b;--badbg:#3a1517;--ok:#4cc79a;--okbg:#12301f;--warn:#ffc15e;--warnbg:#3a2c0e}}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:520px;padding:16px;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+h2{font-size:16px;margin:0 0 8px}
+button,input{font:inherit;width:100%;padding:12px;margin:5px 0;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+button.main{background:var(--acc);color:var(--on);font-weight:700}
+.chk{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;border:2px solid;border-radius:10px;padding:10px 12px;margin-bottom:8px;font-weight:700}
+.ok{color:var(--ok);background:var(--okbg)}.bad{color:var(--bad);background:var(--badbg)}.warn{color:var(--warn);background:var(--warnbg)}
+.chk small{width:100%}
 </style>
 </head>
 <body>
-<h2>Label print check</h2>
-<button id="take">Take photo of label</button>
-<input type="file" id="photo" accept="image/*" capture="environment" hidden>
-<div id="status"></div>
-<label>Barcode<input id="barcode" list="codes" autocapitalize="characters"></label>
+<h1>Label print check</h1>
+<div class="card">
+<h2>1. Take a photo of the label</h2>
+<button class="main" id="take">Take photo of the label</button>
+<button id="gal">From gallery</button>
+<input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<input type="file" id="pick" accept="image/*" hidden>
+Barcode not read? Type the code
+<input id="barcode" list="codes" autocapitalize="characters">
 <datalist id="codes"></datalist>
+<div id="src"></div>
+</div>
+<div class="card"><h2>What the sheet says for this barcode</h2><div id="expected"></div></div>
+<div class="card">
+<h2>2. Result</h2>
+<p id="msg"></p>
 <div id="result"></div>
-<div id="checks"></div>
-<details>
-<summary>Fix a wrong reading</summary>
-<label>Product name<input id="name"></label>
-<label>Weight (500g or 1kg)<input id="wt"></label>
-<label>MRP<input id="mrp" inputmode="decimal"></label>
-<label>MFD<input id="mfd" type="date"></label>
-<label>EXP<input id="exp" type="date"></label>
+<details><summary>Fix a wrong reading</summary>
+Product name<input id="name">
+Weight (1kg or 500g)<input id="wt">
+MRP<input id="mrp" inputmode="decimal">
+Price per gram<input id="pg" inputmode="decimal">
+Batch no<input id="batch">
+MFD<input id="mfd" type="date">
+EXP<input id="exp" type="date">
 </details>
 <button id="save">Save photo again</button>
 <div id="saved"></div>
+</div>
 <div id="tmp" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
@@ -38,85 +56,104 @@ input,button{font:inherit;padding:12px;margin:4px 0;width:100%;box-sizing:border
 var SHEET='https://docs.google.com/spreadsheets/d/e/2PACX-1vRAB2na89aEPAViic_va0Te6ravW9Kb4wfWT5Md3cVtH25qCvHhubJFzreTEKTkE9X_l236MNn2nAF9/pub?gid=0&single=true&output=csv';
 var APP='https://script.google.com/macros/s/AKfycbzd979ygs_ThdY0Ou0Ph8smd2bWyPIcLQfcpGk47vpXQKR1M0Y7eShSXVTsgJhGiWAYAg/exec';
 var TOKEN='CHANGE_THIS_SECRET';
-var $=function(id){return document.getElementById(id)};
-var FIELDS=['name','wt','mrp','mfd','exp'],master={},photo=null,busy=false;
+var $=function(i){return document.getElementById(i)};
+var F=['name','wt','mrp','pg','batch','mfd','exp'],list={},photo=null,busy=false;
 
-function cells(line){
-  return line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(function(s){return s.trim().replace(/^"|"$/g,'').replace(/""/g,'"')});
-}
+function cells(l){return l.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(function(s){return s.trim().replace(/^"|"$/g,'')})}
+function grams(s){var m=String(s).toLowerCase().match(/(\d+(?:\.\d+)?)\s*(kg|gms?|g|ml|l)(?![a-z])/);return m?m[1]*(/^(kg|l)$/.test(m[2])?1000:1):null}
+function plain(s){return String(s).toLowerCase().replace(/\d+(\.\d+)?\s*(kg|gms?|g|ml|l)\b/g,'').replace(/[^a-z0-9]/g,'')}
+
 var ready=fetch(SHEET,{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){
-  t.split(/\r?\n/).slice(1).forEach(function(l){
-    var p=cells(l),code=(p[0]||'').toUpperCase();
+  var rows=t.split(/\r?\n/).map(cells),h=rows.shift().map(function(s){return s.toLowerCase()});
+  function col(rx,d){for(var i=0;i<h.length;i++)if(rx.test(h[i]))return i;return d}
+  var c=col(/barcode|^sku$|^code/,0),n=col(/name/,1),s=col(/shelf/,2),m=col(/^mrp/,3);
+  rows.forEach(function(p){
+    var code=(p[c]||'').toUpperCase();
     if(!code)return;
-    master[code]={name:p[1]||'',shelf:parseFloat(p[2]),mrp:parseFloat((p[3]||'').replace(/[^\d.]/g,''))};
-    var o=document.createElement('option');o.value=code;o.label=p[1];$('codes').appendChild(o);
+    list[code]={name:p[n]||'',shelf:parseFloat(p[s]),days:/day/.test(h[s]||''),mrp:parseFloat(String(p[m]||'').replace(/[^\d.]/g,''))};
+    var o=document.createElement('option');o.value=code;o.label=p[n];$('codes').appendChild(o);
   });
-}).catch(function(){$('status').textContent='Sheet did not load. Check internet and reload.'});
+  $('src').textContent='List from Google Sheet: '+Object.keys(list).length+' SKUs.';
+}).catch(function(){$('src').textContent='Sheet did not load. Check internet.'});
 
-function grams(s){
-  var m=String(s).toLowerCase().match(/(\d+(?:\.\d+)?)\s*(kg|gms?|g|ml|l)(?![a-z])/);
-  return m?parseFloat(m[1])*(/^(kg|l)$/.test(m[2])?1000:1):null;
-}
-function plain(s){
-  return s.toLowerCase().replace(/\d+(\.\d+)?\s*(kg|gms?|g|ml|l)\b/g,'').replace(/[^a-z0-9]/g,'');
+function row(box,cls,label,val,note){
+  var d=document.createElement('div');d.className='chk '+cls;
+  [['span',label],['span',val],['small',note]].forEach(function(x){
+    if(!x[1])return;
+    var e=document.createElement(x[0]);e.textContent=x[1];d.appendChild(e);
+  });
+  $(box).appendChild(d);
 }
 
 function check(){
-  var m=master[$('barcode').value.trim().toUpperCase()];
-  $('checks').innerHTML='';
-  if(!m){$('result').textContent=$('barcode').value?'Barcode not in sheet':'';$('result').className='bad';return}
-  var bad=0,unsure=0;
-  function row(label,id,good,expected){
-    var v=$(id).value,d=document.createElement('div');
-    if(!v){unsure++;d.textContent=label+': not read'}
-    else if(good===null){unsure++;d.textContent=label+': '+v+' (cannot check)'}
-    else if(good){d.className='ok';d.textContent=label+': '+v+' ✓'}
-    else{bad++;d.className='bad';d.textContent=label+': '+v+' ✗ should be '+expected}
-    $('checks').appendChild(d);
+  var code=$('barcode').value.trim().toUpperCase(),m=list[code];
+  $('expected').innerHTML='';$('result').innerHTML='';
+  if(!m){if(code)row('expected','bad',code,'Not in the list');return}
+  var w=grams(m.name),per=m.mrp&&w?m.mrp/w:null;
+  function info(l,v){row('expected',v?'ok':'warn',l,v||'Missing in sheet')}
+  info('Barcode',code);info('Product',m.name);info('Weight',w&&w+' g/ml');info('MRP',m.mrp&&'₹'+m.mrp);
+  info('Price per gram',per&&'₹'+per.toFixed(3));
+  info('Shelf life',m.shelf&&m.shelf+(m.days?' days':' months'));
+
+  var bad=0,unsure=0,out=[];
+  function test(id,label,good,should){
+    var v=$(id).value.trim();
+    if(!v){if(id!=='pg'&&id!=='batch'){unsure++;out.push(['warn',label,'Not read'])}return}
+    if(good===null){unsure++;out.push(['warn',label,v,'Cannot check'])}
+    else if(good)out.push(['ok',label,v]);
+    else{bad++;out.push(['bad',label,v,'Should be '+should])}
   }
-  var a=plain($('name').value),b=plain(m.name);
-  row('Name','name',a.length>5&&(b.indexOf(a)>-1||a.indexOf(b)>-1),m.name);
-  var w=grams(m.name);
-  row('Weight','wt',w?grams($('wt').value)===w:null,w+' g/ml');
-  row('MRP','mrp',m.mrp?parseFloat($('mrp').value)===m.mrp:null,'₹'+m.mrp);
-  var made=$('mfd').value?new Date($('mfd').value):null,today=new Date();
-  row('MFD','mfd',made?made<=today:null,'not in the future');
-  var due=null;
+  var a=plain($('name').value),b=plain(m.name),s=a.length<b.length?a:b,l=a.length<b.length?b:a;
+  test('name','Product name',a===b||(s.length>=6&&s.length/l.length>=0.6&&l.indexOf(s)>-1),m.name);
+  test('wt','Weight',w?grams($('wt').value)===w:null,w+' g/ml');
+  test('mrp','MRP',m.mrp?Number($('mrp').value)===m.mrp:null,'₹'+m.mrp);
+  var pg=Number($('pg').value);
+  test('pg','Price per gram',per?Math.abs(pg-per)<0.0006||Math.abs(pg-Math.round(per*100)/100)<0.0006:null,per&&'₹'+per.toFixed(3));
+  test('batch','Batch',true);
+  var today=new Date();today.setHours(0,0,0,0);
+  var made=$('mfd').value?new Date($('mfd').value+'T00:00:00'):null;
+  var end=new Date($('exp').value+'T00:00:00'),due=null;
+  test('mfd','MFD',made<=today,'not in the future');
   if(made&&m.shelf){
-    due=new Date(made);due.setMonth(due.getMonth()+m.shelf);
+    due=new Date(made);
+    if(m.days)due.setDate(due.getDate()+m.shelf);else due.setMonth(due.getMonth()+m.shelf);
   }
-  var end=new Date($('exp').value);
-  row('EXP','exp',due?Math.abs(end-due)<=5*86400000&&end>today:null,due?due.toLocaleDateString('en-GB')+' and not expired':'');
-  $('result').textContent=bad?'PRINT IS WRONG':unsure?'NOT CONFIRMED':'PRINT IS CORRECT';
-  $('result').className=bad||unsure?'bad':'ok';
+  var good=null,should='';
+  if(end<today){good=false;should='not expired'}
+  else if(made&&end<=made){good=false;should='after MFD'}
+  else if(due){good=Math.abs(end-due)<=5*86400000;should='about '+due.toLocaleDateString('en-GB')}
+  test('exp','EXP',good,should);
+
+  if(bad)row('result','bad','PRINT IS WRONG');
+  else if(unsure)row('result','warn','NOT CONFIRMED');
+  else row('result','ok','PRINT IS CORRECT');
+  out.forEach(function(x){row('result',x[0],x[1],x[2],x[3])});
 }
 
-function iso(d){
-  var y=d[3].length===2?'20'+d[3]:d[3];
-  return y+'-'+d[2]+'-'+d[1];
-}
 function fill(text){
-  var m=text.match(/[MW]RP[^\d\n]{0,15}(\d+(?:\.\d{1,2})?)/i);
-  $('mrp').value=m?m[1]:'';
-  var w=text.match(/\d+(?:\.\d+)?\s*(?:kg|gms?|g|ml)(?![a-z])/i);
-  $('wt').value=w?w[0]:'';
+  function get(rx){var m=text.match(rx);return m?m[1]:''}
+  $('mrp').value=get(/[MW]RP[^\d\n]{0,15}(\d{1,5}(?:\.\d{1,2})?)/i);
+  $('pg').value=get(/(\d{0,2}\.\d{1,4})\s*(?:\/|per)\s*[g9]\b/i);
+  $('batch').value=get(/Batch\s*n\w\W{0,5}([A-Z0-9\-]{5,})/i);
   var re=/(\d{2})\s*[\/.\-]\s*(\d{2})\s*[\/.\-]\s*(\d{4}|\d{2})/g,d,dates=[];
-  while((d=re.exec(text)))dates.push(iso(d));
+  while((d=re.exec(text)))dates.push((d[3].length===2?'20'+d[3]:d[3])+'-'+d[2]+'-'+d[1]);
   dates.sort();
   $('mfd').value=dates[0]||'';
   $('exp').value=dates.length>1?dates[dates.length-1]:'';
-  var item=master[$('barcode').value.toUpperCase()];
-  var line=text.split('\n').filter(function(l){
-    var p=plain(l);return item&&p.length>5&&(plain(item.name).indexOf(p)>-1||p.indexOf(plain(item.name))>-1);
-  })[0];
-  $('name').value=line?line.trim():'';
+  var lines=text.split('\n'),i=0;
+  while(i<lines.length&&!/[MW]RP/i.test(lines[i]))i++;
+  var near=lines.slice(Math.max(0,i-3),i),wr=/(\d+(?:\.\d+)?)\s*(kg|gms?|g|ml)(?![a-z])/i;
+  var line=near.filter(function(x){return wr.test(x)})[0]||near[near.length-1]||'';
+  var w=line.match(wr);
+  $('wt').value=w?w[1]+w[2].toLowerCase():'';
+  $('name').value=line.replace(wr,'').replace(/[-–\s]+$/,'').trim();
 }
 
-function shrink(file){
+function shrink(file,max){
   return new Promise(function(res,rej){
     var im=new Image();
     im.onload=function(){
-      var s=Math.min(1,2000/Math.max(im.width,im.height)),c=document.createElement('canvas');
+      var s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');
       c.width=im.width*s;c.height=im.height*s;
       c.getContext('2d').drawImage(im,0,0,c.width,c.height);
       res(c);
@@ -127,45 +164,48 @@ function shrink(file){
 }
 
 function save(){
-  if(!photo){$('saved').textContent='Take a photo first.';return Promise.resolve()}
+  if(!photo){$('saved').textContent='Take a photo first.';return}
   $('saved').textContent='Saving photo...';
-  var code=$('barcode').value||'Unknown',item=master[code.toUpperCase()]||{};
-  var result=$('result').textContent||'Not checked';
-  return shrink(photo).then(function(c){
+  var code=$('barcode').value||'Unknown',item=list[code.toUpperCase()]||{};
+  var details=$('result').innerText,result=details.split('\n')[0]||'Not checked';
+  return shrink(photo,1600).then(function(c){
     return fetch(APP,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({
       token:TOKEN,fileName:'Label_'+code+'_'+Date.now()+'.jpg',mimeType:'image/jpeg',
       imageBase64:c.toDataURL('image/jpeg',0.8).split(',')[1],
-      barcode:code,skuName:item.name||'',result:result,
-      mistakes:[result,$('checks').innerText],expectedDetails:item.name||''
+      barcode:code,skuName:item.name||'',result:result,mistakes:['',details]
     })});
   }).then(function(r){return r.text()}).then(function(t){
     $('saved').textContent=t==='OK'?'Photo saved.':'Not saved: '+t.slice(0,200);
   }).catch(function(e){$('saved').textContent='Not saved: '+(e.message||'bad photo')});
 }
 
-$('take').onclick=function(){if(!busy)$('photo').click()};
-$('photo').onchange=function(e){
+function read(e){
   var file=e.target.files[0];
   e.target.value='';
-  if(!file)return;
+  if(!file||busy)return;
   photo=file;busy=true;
-  FIELDS.concat('barcode').forEach(function(id){$(id).value=''});
+  F.concat('barcode').forEach(function(i){$(i).value=''});
   check();
   $('saved').textContent='';
-  $('status').textContent='Reading barcode and label. First time can take a minute...';
+  $('msg').textContent='Reading the photo... first time can take a minute.';
   ready.then(function(){
-    return new Html5Qrcode('tmp').scanFile(file,false).then(function(code){$('barcode').value=code}).catch(function(){});
-  }).then(function(){return shrink(file)})
+    return new Html5Qrcode('tmp').scanFile(file,false).then(function(t){$('barcode').value=t}).catch(function(){});
+  }).then(function(){return shrink(file,2000)})
   .then(function(c){return Tesseract.recognize(c,'eng')})
   .then(function(r){
     fill(r.data.text);check();
-    $('status').textContent=$('barcode').value?'Done.':'Barcode not read. Type it below, then check the fields.';
-  }).catch(function(){$('status').textContent='Could not read the photo. Try again.'})
+    $('msg').textContent=$('barcode').value?'Label read.':'Barcode not read. Type the code above.';
+  }).catch(function(){$('msg').textContent='Could not read the photo. Try again.'})
   .then(save).then(function(){busy=false});
-};
+}
+
+$('take').onclick=function(){$('cam').click()};
+$('gal').onclick=function(){$('pick').click()};
+$('cam').onchange=read;
+$('pick').onchange=read;
 $('save').onclick=save;
 $('barcode').oninput=check;
-FIELDS.forEach(function(id){$(id).oninput=check});
+F.forEach(function(i){$(i).oninput=check});
 </script>
 </body>
 </html>
