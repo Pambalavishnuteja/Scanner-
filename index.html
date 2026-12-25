@@ -970,4 +970,18 @@ function decode128(gray,w,h,o){
   $('saveMistakeBtn').onclick=save;
 })();
 </script>
+<script>
+(function(){
+  var img=document.createElement('img');
+  img.style.cssText='width:100%;border-radius:10px;margin-top:10px;display:none';
+  document.getElementById('err').before(img);
+  document.addEventListener('change',function(e){
+    var f=e.target.files&&e.target.files[0];
+    if(f){img.src=URL.createObjectURL(f);img.style.display='block'}
+  },true);
+  document.getElementById('reset').addEventListener('click',function(){
+    img.style.display='none';
+  });
+})();
+</script>
 
