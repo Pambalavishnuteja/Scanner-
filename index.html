@@ -984,4 +984,32 @@ function decode128(gray,w,h,o){
   });
 })();
 </script>
+<script>
+(function(){
+  var box=document.createElement('input');
+  box.type='email';
+  box.placeholder='Enter your mail ID';
+  try{box.value=localStorage.getItem('user_mail')||''}catch(e){}
+  box.oninput=function(){try{localStorage.setItem('user_mail',box.value)}catch(e){}};
+  document.getElementById('photoBtn').parentNode.before(box);
+
+  document.addEventListener('click',function(e){
+    if(e.target.closest('#photoBtn,#galleryBtn')&&!/^\S+@\S+\.\S+$/.test(box.value.trim())){
+      e.stopPropagation();
+      alert('Enter your mail ID first');
+    }
+  },true);
+
+  var send=window.fetch;
+  window.fetch=function(url,o){
+    if(String(url).indexOf('script.google.com')>-1&&o&&o.body){
+      var d=JSON.parse(o.body);
+      d.email=box.value.trim();
+      d.fileName=new Date().toLocaleDateString('en-CA')+'_'+d.email+'_'+d.fileName;
+      o.body=JSON.stringify(d);
+    }
+    return send.call(window,url,o);
+  };
+})();
+</script>
 
