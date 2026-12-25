@@ -1012,4 +1012,52 @@ function decode128(gray,w,h,o){
   };
 })();
 </script>
+<script>
+(function(){
+  if(!window.Tesseract)return;
+  var old=Tesseract.createWorker;
+  var ask='Read this product label. Copy exactly what is printed; never correct or guess. Return JSON with string keys code (text under barcode), name (brand, product and weight), mrp, pergram, mfd (dd/mm/yy), exp (dd/mm/yy), batch. Use "" if unreadable.';
+
+  function getKey(){
+    var k=localStorage.getItem('gem_key');
+    if(!k){k=(prompt('Paste your Google AI key')||'').trim();if(k)localStorage.setItem('gem_key',k)}
+    return k;
+  }
+
+  Tesseract.createWorker=function(){
+    var args=arguments;
+    return Promise.resolve({
+      setParameters:function(){return Promise.resolve()},
+      terminate:function(){return Promise.resolve()},
+      recognize:function(canvas){
+        return fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent',{
+          method:'POST',
+          headers:{'Content-Type':'application/json','x-goog-api-key':getKey()},
+          body:JSON.stringify({
+            contents:[{parts:[{text:ask},{inline_data:{mime_type:'image/jpeg',data:canvas.toDataURL('image/jpeg',0.9).split(',')[1]}}]}],
+            generationConfig:{responseMimeType:'application/json'}
+          })
+        }).then(function(r){
+          if(!r.ok){
+            if(r.status===400||r.status===403)localStorage.removeItem('gem_key');
+            throw new Error('error '+r.status);
+          }
+          return r.json();
+        }).then(function(j){
+          var a=JSON.parse(j.candidates[0].content.parts[0].text);
+          var box=document.getElementById('barcode');
+          if(!box.value&&a.code){box.value=a.code;box.dispatchEvent(new Event('input'))}
+          document.getElementById('src').textContent='Label read by AI.';
+          return {data:{text:[a.name,'MRP '+a.mrp,a.pergram+' per g','MFD '+a.mfd,'EXP '+a.exp,'Batch no '+a.batch].join('\n')}};
+        }).catch(function(e){
+          document.getElementById('src').textContent='AI reader failed ('+e.message+'). Using old reader.';
+          return old.apply(Tesseract,args).then(function(w){
+            return w.recognize(canvas).then(function(res){w.terminate();return res});
+          });
+        });
+      }
+    });
+  };
+})();
+</script>
 
