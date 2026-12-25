@@ -1072,17 +1072,3 @@ function decode128(gray,w,h,o){
   };
 })();
 </script>
-<script>
-(function(){
-  var send=window.fetch;
-  window.fetch=function(url,o){
-    return send.apply(window,arguments).then(function(r){
-      if(!r.ok&&String(url).indexOf('generativelanguage')>-1){
-        r.clone().json().then(function(j){alert('Google says: '+j.error.message)});
-      }
-      return r;
-    });
-  };
-})();
-</script>
-
