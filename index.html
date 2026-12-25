@@ -1061,3 +1061,14 @@ function decode128(gray,w,h,o){
 })();
 </script>
 
+<script>
+(function(){
+  var send=window.fetch;
+  window.fetch=function(url,o){
+    if(String(url).indexOf('generativelanguage')>-1&&o&&o.body){
+      o.body=o.body.replace('mrp, pergram,','mrp (number only), pergram (number only),');
+    }
+    return send.apply(window,arguments);
+  };
+})();
+</script>
