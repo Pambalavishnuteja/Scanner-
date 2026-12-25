@@ -923,3 +923,51 @@ function decode128(gray,w,h,o){
 </script>
 </body>
 </html>
+<script>
+(function(){
+  var APP='https://script.google.com/macros/s/AKfycbzd979ygs_ThdY0Ou0Ph8smd2bWyPIcLQfcpGk47vpXQKR1M0Y7eShSXVTsgJhGiWAYAg/exec';
+  var $=function(id){return document.getElementById(id)};
+  var photo=null,pending=false;
+  document.addEventListener('change',function(e){
+    var f=e.target.files&&e.target.files[0];
+    if(f){photo=f;pending=true}
+  },true);
+  function watch(id,rx,action){
+    new MutationObserver(function(){
+      if(pending&&rx.test($(id).textContent))action();
+    }).observe($(id),{childList:true,subtree:true});
+  }
+  watch('ocrmsg',/^(Read \d|Could not)/,function(){pending=false;save()});
+  watch('err',/^Could not/,function(){$('ocrBtn').click()});
+  watch('expected',/Not in the list|Did you mean/,function(){$('ocrBtn').click()});
+  function say(t){
+    $('saveStatus').textContent=t;
+    if($('printCard').classList.contains('hide'))$('err').textContent=t;
+  }
+  function save(){
+    if(!photo){say('Take a photo first.');return}
+    say('Saving photo...');
+    var img=new Image();
+    img.onload=function(){
+      var s=Math.min(1,1600/Math.max(img.width,img.height));
+      var c=document.createElement('canvas');
+      c.width=img.width*s;c.height=img.height*s;
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      var code=$('barcode').value||'Unknown';
+      var result=$('printCard').classList.contains('hide')?'Not checked':$('banner').innerText;
+      fetch(APP,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({
+        token:'CHANGE_THIS_SECRET',fileName:'Label_'+code+'_'+Date.now()+'.jpg',mimeType:'image/jpeg',
+        imageBase64:c.toDataURL('image/jpeg',0.8).split(',')[1],
+        barcode:code,skuName:$('expected').innerText,result:result.split('\n')[0],
+        mistakes:['',result]
+      })}).then(function(r){return r.text()}).then(function(t){
+        say(t==='OK'?'Photo saved.':'Not saved: '+t.slice(0,200));
+      }).catch(function(e){say('Not saved: '+e.message)});
+    };
+    img.src=URL.createObjectURL(photo);
+  }
+  $('saveMistakeBtn').textContent='Save photo again';
+  $('saveMistakeBtn').onclick=save;
+})();
+</script>
+
